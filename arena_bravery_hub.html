@@ -1,0 +1,1817 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ARENA BRAVERY HUB – League of Legends: Arena Tracker & Generator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            canvas: '#F8F7F4',
+            amberBravery: '#F59E0B',
+            tealArena: '#0D9488',
+            coralWarn: '#F43F5E',
+            prismViolet: '#8B5CF6',
+          },
+          boxShadow: {
+            soft: '0 4px 20px -2px rgba(15, 23, 42, 0.06), 0 2px 6px -1px rgba(15, 23, 42, 0.04)',
+            cardHover: '0 10px 25px -5px rgba(15, 23, 42, 0.1), 0 4px 10px -2px rgba(15, 23, 42, 0.05)',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #F8F7F4;
+      color: #0F172A;
+      font-family: 'Inter', sans-serif;
+    }
+    .tab-active {
+      background-color: #0F172A;
+      color: #FFFFFF;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.18);
+    }
+    .wheel-transition {
+      transition: transform 0.08s linear;
+    }
+    .fade-in {
+      animation: fadeIn 0.25s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .spin-pulse {
+      animation: pulseGlow 1.8s infinite;
+    }
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.45); }
+      50% { box-shadow: 0 0 0 12px rgba(245, 158, 11, 0); }
+    }
+    /* Hide scrollbar for horizontal nav on mobile */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Toast Notification Container (No alert()) -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Top Navigation Header -->
+  <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200/80">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between py-3 gap-3">
+        <!-- Logo -->
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-3 cursor-pointer" onclick="switchTab('tracker')">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center shadow-md text-white font-black text-lg">
+              ⚔️
+            </div>
+            <div>
+              <h1 class="text-lg sm:text-xl font-black tracking-tight text-slate-900 leading-none">
+                ARENA <span class="text-amber-500">BRAVERY</span> HUB
+              </h1>
+              <p data-i18n="brandSubtitle" class="text-[11px] font-medium text-slate-500 mt-0.5">LoL Arena Tracker • Tierlist • Zufallsrad</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <!-- Language Switcher (DE | EN | ES | FR) -->
+            <div class="inline-flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200/80 shadow-inner" role="group" aria-label="Language Switcher">
+              <button type="button" onclick="setLanguage('de')" data-lang="de" class="lang-btn px-2 py-1 rounded-lg text-[11px] font-extrabold transition cursor-pointer bg-white text-slate-900 shadow-sm">🇩🇪 DE</button>
+              <button type="button" onclick="setLanguage('en')" data-lang="en" class="lang-btn px-2 py-1 rounded-lg text-[11px] font-extrabold transition cursor-pointer text-slate-500 hover:text-slate-900">🇬🇧 EN</button>
+              <button type="button" onclick="setLanguage('es')" data-lang="es" class="lang-btn px-2 py-1 rounded-lg text-[11px] font-extrabold transition cursor-pointer text-slate-500 hover:text-slate-900">🇪🇸 ES</button>
+              <button type="button" onclick="setLanguage('fr')" data-lang="fr" class="lang-btn px-2 py-1 rounded-lg text-[11px] font-extrabold transition cursor-pointer text-slate-500 hover:text-slate-900">🇫🇷 FR</button>
+            </div>
+            <span data-i18n="demoBadge" class="hidden sm:inline-flex md:hidden items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">
+              Demo-Modus
+            </span>
+          </div>
+        </div>
+
+        <!-- Tabs Navigation -->
+        <nav class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 md:pb-0">
+          <button data-tab="tracker" onclick="switchTab('tracker')" class="tab-btn tab-active px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all">
+            <span data-i18n="tabTracker">📊 Übersicht / Tracker</span>
+          </button>
+          <button data-tab="wheel" onclick="switchTab('wheel')" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-100 whitespace-nowrap transition-all">
+            <span data-i18n="tabWheel">🎲 Bravery-Zufallsrad</span>
+          </button>
+          <button data-tab="tierlist" onclick="switchTab('tierlist')" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-100 whitespace-nowrap transition-all">
+            <span data-i18n="tabTierlist">🏆 Tierlist & Builds</span>
+          </button>
+          <button data-tab="leaderboard" onclick="switchTab('leaderboard')" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-100 whitespace-nowrap transition-all">
+            <span data-i18n="tabLeaderboard">👑 Leaderboard</span>
+          </button>
+          <button data-tab="info" onclick="switchTab('info')" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-100 whitespace-nowrap transition-all">
+            <span data-i18n="tabInfo">📚 Infos & Augments</span>
+          </button>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+    <!-- ==================== TAB 1: ÜBERSICHT / TRACKER ==================== -->
+    <section id="tab-tracker" class="tab-section fade-in space-y-6">
+      <!-- Hero / Riot ID Search Banner -->
+      <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-soft border border-slate-100 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+        <div class="space-y-2 max-w-xl">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal-50 text-teal-700 text-xs font-bold">
+            <span class="w-2 h-2 rounded-full bg-teal-500 animate-pulse"></span>
+            <span data-i18n="activeDemoProfile">Aktives Demo-Profil geladen</span>
+          </div>
+          <h2 class="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
+            <span data-i18n="welcomeBack">Willkommen zurück,</span> <span id="active-player-name" class="text-amber-600">MutigerSpieler#EUW</span>
+          </h2>
+          <p data-i18n="heroDesc" class="text-sm sm:text-base text-slate-600">
+            Verfolge deine Bravery-Quote, kassiere Streak-Multiplikatoren und zeig der Lobby, dass du keine Meta-Sklaven brauchst.
+          </p>
+        </div>
+        <!-- Search Riot ID -->
+        <form onsubmit="handleProfileSearch(event)" class="flex flex-col sm:flex-row gap-2.5 w-full lg:w-auto">
+          <div class="relative flex-1 sm:w-64">
+            <span class="absolute inset-y-0 left-3.5 flex items-center text-slate-400 text-sm">🔍</span>
+            <input id="riot-id-input" type="text" data-i18n-placeholder="riotIdPlaceholder" placeholder="Riot ID (z.B. MutigerSpieler#EUW)"
+              class="w-full pl-10 pr-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition" />
+          </div>
+          <button type="submit" data-i18n="loadProfileBtn" class="px-5 py-3 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-sm shadow-sm transition cursor-pointer">
+            Profil laden
+          </button>
+        </form>
+      </div>
+
+      <!-- KPI Stat Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <!-- Total & Bravery Matches -->
+        <div class="bg-white rounded-2xl p-5 shadow-soft border border-slate-100 hover:shadow-cardHover transition">
+          <div class="flex items-center justify-between mb-3">
+            <span data-i18n="kpiTotalMatches" class="text-xs font-bold uppercase tracking-wider text-slate-500">Gesamtmatches</span>
+            <span class="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center text-base">🎮</span>
+          </div>
+          <div class="flex items-baseline gap-2">
+            <span id="stat-total" class="text-3xl font-black text-slate-900">48</span>
+            <span class="text-xs font-semibold text-teal-600">Arena Season 2027</span>
+          </div>
+          <p class="text-xs text-slate-500 mt-2">
+            <span data-i18n="ofWhich">Davon</span> <strong id="stat-bravery" class="text-amber-600">42 Bravery</strong> & <strong id="stat-non-bravery" class="text-rose-500">6 Non-Bravery</strong>
+          </p>
+        </div>
+
+        <!-- Bravery Rate -->
+        <div class="bg-white rounded-2xl p-5 shadow-soft border border-slate-100 hover:shadow-cardHover transition">
+          <div class="flex items-center justify-between mb-3">
+            <span data-i18n="kpiBraveryRate" class="text-xs font-bold uppercase tracking-wider text-slate-500">Bravery-Quote</span>
+            <span class="w-8 h-8 rounded-lg bg-amber-50 flex items-center justify-center text-base">🛡️</span>
+          </div>
+          <div class="flex items-baseline gap-2">
+            <span id="stat-rate" class="text-3xl font-black text-amber-500">87,5%</span>
+            <span class="text-xs font-bold text-emerald-600">Top 12%</span>
+          </div>
+          <div class="w-full bg-slate-100 h-2 rounded-full mt-3 overflow-hidden">
+            <div id="stat-rate-bar" class="bg-gradient-to-r from-amber-400 to-amber-500 h-full rounded-full transition-all duration-500" style="width: 87.5%"></div>
+          </div>
+        </div>
+
+        <!-- Active Streak -->
+        <div class="bg-white rounded-2xl p-5 shadow-soft border border-slate-100 hover:shadow-cardHover transition">
+          <div class="flex items-center justify-between mb-3">
+            <span data-i18n="kpiStreak" class="text-xs font-bold uppercase tracking-wider text-slate-500">Aktuelle Streak</span>
+            <span class="w-8 h-8 rounded-lg bg-orange-50 flex items-center justify-center text-base">🔥</span>
+          </div>
+          <div class="flex items-baseline gap-2">
+            <span id="stat-streak" class="text-3xl font-black text-slate-900">7</span>
+            <span data-i18n="braveryInRow" class="text-xs font-bold text-orange-600">Bravery in Folge</span>
+          </div>
+          <p class="text-xs text-slate-500 mt-2">
+            <span data-i18n="multiplierLabel">Multiplikator:</span> <strong id="stat-multiplier" class="text-teal-600">1,5x Punkte</strong> <span data-i18n="activeLabel">aktiv</span>
+          </p>
+        </div>
+
+        <!-- Rank / Badge Progress -->
+        <div class="bg-white rounded-2xl p-5 shadow-soft border border-amber-200/70 bg-gradient-to-br from-white to-amber-50/40 hover:shadow-cardHover transition">
+          <div class="flex items-center justify-between mb-3">
+            <span data-i18n="kpiRank" class="text-xs font-bold uppercase tracking-wider text-amber-700">Bravery-Rang</span>
+            <span data-i18n="badgeLabel" class="px-2 py-0.5 rounded-full bg-amber-500 text-white text-[10px] font-black uppercase">Badge</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="stat-badge" class="text-xl font-black text-slate-900">Wagemutiger</span>
+          </div>
+          <p class="text-[11px] font-medium text-slate-600 mt-2 flex justify-between">
+            <span id="stat-next-rank-text">Fortschritt zu „True Bravery Main“ (95%)</span>
+            <span id="stat-next-rank-pct" class="font-bold text-amber-700">92%</span>
+          </p>
+          <div class="w-full bg-amber-100 h-2 rounded-full mt-1.5 overflow-hidden">
+            <div id="stat-rank-bar" class="bg-amber-500 h-full rounded-full transition-all duration-500" style="width: 92%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bravery vs Non-Bravery Visual Breakdown -->
+      <div class="bg-white rounded-2xl p-6 shadow-soft border border-slate-100">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+          <div>
+            <h3 data-i18n="ratioTitle" class="text-base font-bold text-slate-900">Verhältnis: Bravery vs. Non-Bravery</h3>
+            <p data-i18n="ratioDesc" class="text-xs text-slate-500">Jedes Non-Bravery-Match setzt deine aktuelle Streak zurück.</p>
+          </div>
+          <div class="flex items-center gap-4 text-xs font-semibold">
+            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-amber-400"></span> Bravery</span>
+            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-rose-400"></span> Non-Bravery</span>
+          </div>
+        </div>
+        <div class="w-full h-7 rounded-xl overflow-hidden flex bg-slate-100 shadow-inner">
+          <div id="ratio-bravery-bar" class="bg-gradient-to-r from-amber-400 to-amber-500 h-full flex items-center justify-center text-white text-xs font-extrabold transition-all duration-500" style="width: 87.5%">
+            87,5%
+          </div>
+          <div id="ratio-non-bar" class="bg-gradient-to-r from-rose-400 to-rose-500 h-full flex items-center justify-center text-white text-xs font-extrabold transition-all duration-500" style="width: 12.5%">
+            12,5%
+          </div>
+        </div>
+        <div class="mt-4 flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-100">
+          <span class="text-xs text-slate-600">
+            <span data-i18n="currentScoreLabel">Aktueller Gesamt-Bravery-Score:</span> <strong id="stat-total-score" class="text-slate-900 text-sm">4.820 Pkt.</strong>
+          </span>
+          <button onclick="switchTab('wheel')" data-i18n="startMatchCta" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-sm transition cursor-pointer">
+            🎲 Jetzt neues Bravery-Match starten
+          </button>
+        </div>
+      </div>
+
+      <!-- Recent Matches List -->
+      <div class="bg-white rounded-2xl shadow-soft border border-slate-100 overflow-hidden">
+        <div class="p-5 sm:p-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h3 data-i18n="recentMatchesTitle" class="text-base font-bold text-slate-900">Letzte Arena-Matches</h3>
+            <p data-i18n="recentMatchesDesc" class="text-xs text-slate-500">Demo-Historie – neue Matches aus dem Zufallsrad erscheinen hier sofort oben.</p>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50/80 text-[11px] uppercase tracking-wider text-slate-500 font-bold border-b border-slate-100">
+                <th data-i18n="thDate" class="py-3.5 px-5">Datum</th>
+                <th data-i18n="thChamp" class="py-3.5 px-5">Champion</th>
+                <th data-i18n="thPlace" class="py-3.5 px-5">Platzierung</th>
+                <th data-i18n="thMode" class="py-3.5 px-5">Modus</th>
+                <th data-i18n="thPoints" class="py-3.5 px-5 text-right">Bravery-Punkte</th>
+              </tr>
+            </thead>
+            <tbody id="recent-matches-body" class="divide-y divide-slate-100 text-sm">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: BRAVERY-ZUFALLSRAD ==================== -->
+    <section id="tab-wheel" class="tab-section hidden fade-in space-y-6">
+      <div class="text-center max-w-2xl mx-auto space-y-2">
+        <span data-i18n="wheelBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">
+          🎲 Kein Meta-Pick erlaubt
+        </span>
+        <h2 data-i18n="wheelTitle" class="text-2xl sm:text-3xl font-black text-slate-900">Bravery-Zufallsrad & Lock-in</h2>
+        <p data-i18n="wheelDesc" class="text-sm sm:text-base text-slate-600">
+          Dreh das Rad, lass dir deinen Champion zuweisen und logge dein Match innerhalb des 45-Minuten-Verifikationsfensters für Bonus-Punkte.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Left: Slot Spinner Card -->
+        <div class="lg:col-span-7 bg-white rounded-3xl p-6 sm:p-8 shadow-soft border border-slate-100 flex flex-col items-center">
+          <!-- Spinner Display -->
+          <div class="w-full max-w-md bg-slate-50 border-2 border-slate-200 rounded-2xl p-5 mb-6 relative overflow-hidden">
+            <div class="absolute inset-y-0 left-0 w-1.5 bg-amber-500"></div>
+            <div class="absolute inset-y-0 right-0 w-1.5 bg-amber-500"></div>
+            <div class="flex items-center justify-center gap-4">
+              <div id="spinner-avatar" class="w-20 h-20 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center text-white text-2xl font-black shadow-md transition-all">
+                ?
+              </div>
+              <div class="text-left min-w-[160px]">
+                <div id="spinner-tier-badge" data-i18n="readyToSpin" class="inline-block px-2 py-0.5 rounded-md bg-slate-200 text-slate-700 text-[11px] font-bold mb-1">
+                  Bereit zum Spin
+                </div>
+                <div id="spinner-name" data-i18n="yourChamp" class="text-2xl font-black text-slate-900 leading-tight">
+                  Dein Champ
+                </div>
+                <div id="spinner-role" data-i18n="clickToSpin" class="text-xs font-semibold text-slate-500 mt-0.5">
+                  Klicke auf SPIN!
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Hardcore Bravery Rules -->
+          <div class="w-full max-w-md bg-slate-50/80 rounded-2xl p-4 border border-slate-100 mb-6 space-y-2.5">
+            <p data-i18n="hardcoreRulesTitle" class="text-xs font-bold uppercase tracking-wider text-slate-500">Optionale Hardcore-Bravery-Regeln</p>
+            <label class="flex items-center gap-3 text-sm text-slate-700 cursor-pointer">
+              <input id="rule-anvils" type="checkbox" class="w-4 h-4 rounded accent-amber-500" />
+              <span><strong data-i18n="ruleAnvils">Nur Stat-Anvils</strong> <span data-i18n="ruleAnvilsBonus" class="text-xs text-amber-600 font-semibold">(+40 Pkt. Bonus)</span></span>
+            </label>
+            <label class="flex items-center gap-3 text-sm text-slate-700 cursor-pointer">
+              <input id="rule-random-order" type="checkbox" class="w-4 h-4 rounded accent-amber-500" />
+              <span><strong data-i18n="ruleRandomOrder">Zufällige Item-Reihenfolge</strong> <span data-i18n="ruleRandomBonus" class="text-xs text-amber-600 font-semibold">(+25 Pkt. Bonus)</span></span>
+            </label>
+            <label class="flex items-center gap-3 text-sm text-slate-700 cursor-pointer">
+              <input id="rule-anti-meta" type="checkbox" checked class="w-4 h-4 rounded accent-amber-500" />
+              <span><strong data-i18n="ruleAntiMeta">Anti-Meta-Bonus aktiviert</strong> <span data-i18n="ruleAntiMetaBonus" class="text-xs text-teal-600 font-semibold">(Extra für C/D-Tier)</span></span>
+            </label>
+          </div>
+
+          <!-- Big SPIN Button -->
+          <button id="spin-btn" onclick="spinWheel()" data-i18n="spinBtn" class="spin-pulse w-full max-w-md py-4 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-black text-lg tracking-wide shadow-lg transition transform active:scale-[0.98] cursor-pointer">
+            🎰 SPIN – ZUFÄLLIGEN CHAMP ZIEHEN
+          </button>
+          <p class="text-[11px] text-slate-400 mt-3"><span data-i18n="poolCountPrefix">Pool umfasst aktuell</span> <span id="wheel-pool-count">12</span> <span data-i18n="poolCountSuffix">beliebte Arena-Champions (Demo).</span></p>
+        </div>
+
+        <!-- Right: Assigned Champion & Lock-in Card -->
+        <div class="lg:col-span-5 bg-white rounded-3xl p-6 shadow-soft border border-slate-100 space-y-5">
+          <div id="wheel-empty-state" class="text-center py-12 space-y-3">
+            <div class="w-16 h-16 rounded-full bg-slate-100 flex items-center justify-center text-3xl mx-auto">🛡️</div>
+            <h3 data-i18n="noChampAssigned" class="text-lg font-bold text-slate-800">Noch kein Champ zugewiesen</h3>
+            <p data-i18n="noChampDesc" class="text-xs text-slate-500 max-w-xs mx-auto">
+              Starte links den Spin, um deinen Champion, empfohlene Builds und deinen 45-Minuten-Timer zu erhalten.
+            </p>
+          </div>
+
+          <div id="wheel-result-state" class="hidden space-y-5 fade-in">
+            <div class="flex items-start justify-between border-b border-slate-100 pb-4">
+              <div>
+                <p data-i18n="assignedChampLabel" class="text-[11px] font-bold uppercase tracking-wider text-teal-600">Zugewiesener Champion</p>
+                <h3 id="res-name" class="text-2xl font-black text-slate-900 mt-0.5">-</h3>
+                <p id="res-role" class="text-xs font-semibold text-slate-500">-</p>
+              </div>
+              <span id="res-tier" class="px-3 py-1 rounded-xl text-sm font-black bg-amber-100 text-amber-800">S</span>
+            </div>
+
+            <!-- Build & Augments -->
+            <div class="space-y-3">
+              <div>
+                <p data-i18n="recommendedCoreBuild" class="text-xs font-bold text-slate-700 mb-1.5">Empfohlenes Core-Build:</p>
+                <div id="res-items" class="flex flex-wrap gap-1.5"></div>
+              </div>
+              <div>
+                <p data-i18n="topAugmentTips" class="text-xs font-bold text-slate-700 mb-1.5">Top-Augment-Tipps:</p>
+                <div id="res-augments" class="flex flex-wrap gap-1.5"></div>
+              </div>
+            </div>
+
+            <!-- 45-min Lock-in Countdown -->
+            <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200/80 space-y-3">
+              <div class="flex items-center justify-between">
+                <span data-i18n="verificationWindow" class="text-xs font-bold text-slate-700">⏱️ Verifikationsfenster (Mockup)</span>
+                <span id="lockin-timer" class="font-mono text-sm font-black text-teal-700 bg-teal-50 px-2.5 py-0.5 rounded-lg">45:00</span>
+              </div>
+              <button id="lockin-btn" onclick="startLockIn()" data-i18n="startLockInBtn" class="w-full py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold transition cursor-pointer">
+                Match starten & Lock-in aktivieren
+              </button>
+            </div>
+
+            <!-- Log Match Result -->
+            <div class="pt-3 border-t border-slate-100 space-y-3">
+              <p data-i18n="matchFinishedPrompt" class="text-xs font-bold text-slate-800">Match abgeschlossen? Ergebnis live loggen:</p>
+              <div class="flex items-center gap-2">
+                <select id="log-placement" class="flex-1 px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-400">
+                  <option value="1" data-i18n="placeOpt1">Platz 1 (Sieg! 🏆)</option>
+                  <option value="2" data-i18n="placeOpt2">Platz 2 (Top 4)</option>
+                  <option value="3" data-i18n="placeOpt3">Platz 3 (Top 4)</option>
+                  <option value="4" data-i18n="placeOpt4">Platz 4 (Top 4)</option>
+                  <option value="5" data-i18n="placeOpt5">Platz 5</option>
+                  <option value="6" data-i18n="placeOpt6">Platz 6</option>
+                  <option value="7" data-i18n="placeOpt7">Platz 7</option>
+                  <option value="8" data-i18n="placeOpt8">Platz 8</option>
+                </select>
+                <button onclick="logSpunMatch()" data-i18n="logMatchBtn" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold whitespace-nowrap transition cursor-pointer">
+                  Match loggen
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: CHAMP-TIERLIST & BUILDS ==================== -->
+    <section id="tab-tierlist" class="tab-section hidden fade-in space-y-6">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div>
+          <h2 data-i18n="tierlistTitle" class="text-2xl sm:text-3xl font-black text-slate-900">Champion-Tierlist & Builds</h2>
+          <p data-i18n="tierlistDesc" class="text-sm text-slate-600 mt-1">
+            Geschätzte Demo-Werte für Winrate & Top-4-Quote. Klicke auf einen Champion für den vollen Build-Pfad.
+          </p>
+        </div>
+        <span data-i18n="patchBadge" class="inline-flex items-center px-3 py-1 rounded-full bg-violet-100 text-violet-700 text-xs font-bold self-start md:self-auto">
+          📊 Patch-Demo: Arena 2027
+        </span>
+      </div>
+
+      <!-- Search & Filters -->
+      <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-soft border border-slate-100 space-y-4">
+        <div class="flex flex-col md:flex-row gap-3">
+          <div class="relative flex-1">
+            <span class="absolute inset-y-0 left-3.5 flex items-center text-slate-400 text-sm">🔍</span>
+            <input id="champ-search" oninput="renderTierlist()" type="text" data-i18n-placeholder="champSearchPlaceholder" placeholder="Champion suchen (z.B. Mordekaiser, Jhin, Briar...)"
+              class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-teal-500" />
+          </div>
+          <!-- Tier Filter -->
+          <div class="flex flex-wrap items-center gap-1.5" id="tier-filter-btns">
+            <button onclick="setTierFilter('ALL')" data-tier="ALL" data-i18n="filterAll" class="tier-btn px-3 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white cursor-pointer">Alle</button>
+            <button onclick="setTierFilter('S')" data-tier="S" class="tier-btn px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-amber-100 hover:text-amber-800 cursor-pointer">S</button>
+            <button onclick="setTierFilter('A')" data-tier="A" class="tier-btn px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-teal-100 hover:text-teal-800 cursor-pointer">A</button>
+            <button onclick="setTierFilter('B')" data-tier="B" class="tier-btn px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-sky-100 hover:text-sky-800 cursor-pointer">B</button>
+            <button onclick="setTierFilter('C')" data-tier="C" class="tier-btn px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 cursor-pointer">C</button>
+            <button onclick="setTierFilter('D')" data-tier="D" class="tier-btn px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-rose-100 hover:text-rose-800 cursor-pointer">D</button>
+          </div>
+        </div>
+        <!-- Role Filter -->
+        <div class="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-100" id="role-filter-btns">
+          <span data-i18n="roleLabel" class="text-xs font-bold text-slate-400 mr-1">Rolle:</span>
+          <button onclick="setRoleFilter('ALL')" data-role="ALL" data-i18n="filterAll" class="role-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-teal-600 text-white cursor-pointer">Alle</button>
+          <button onclick="setRoleFilter('Kämpfer')" data-role="Kämpfer" data-i18n="roleFighter" class="role-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 cursor-pointer">Kämpfer</button>
+          <button onclick="setRoleFilter('Magier')" data-role="Magier" data-i18n="roleMage" class="role-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 cursor-pointer">Magier</button>
+          <button onclick="setRoleFilter('Tank')" data-role="Tank" data-i18n="roleTank" class="role-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 cursor-pointer">Tank</button>
+          <button onclick="setRoleFilter('Assassine')" data-role="Assassine" data-i18n="roleAssassin" class="role-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 cursor-pointer">Assassine</button>
+          <button onclick="setRoleFilter('Schütze')" data-role="Schütze" data-i18n="roleMarksman" class="role-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 cursor-pointer">Schütze</button>
+          <button onclick="setRoleFilter('Support')" data-role="Support" data-i18n="roleSupport" class="role-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 cursor-pointer">Support</button>
+        </div>
+      </div>
+
+      <!-- Champion Cards Grid -->
+      <div id="tierlist-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <!-- Populated by JS -->
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: BRAVERY-LEADERBOARD ==================== -->
+    <section id="tab-leaderboard" class="tab-section hidden fade-in space-y-6">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div>
+          <h2 data-i18n="lbTitle" class="text-2xl sm:text-3xl font-black text-slate-900">Bravery-Leaderboard</h2>
+          <p data-i18n="lbDesc" class="text-sm text-slate-600 mt-1">
+            Die mutigsten Arena-Spieler der Community – sortiert nach Gesamt-Bravery-Score.
+          </p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="setLbFilter('ALL')" data-lb="ALL" data-i18n="lbFilterAll" class="lb-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white cursor-pointer">Alle Spieler</button>
+          <button onclick="setLbFilter('TRUE')" data-lb="TRUE" data-i18n="lbFilterTrue" class="lb-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-white border border-slate-200 text-slate-700 hover:bg-amber-50 cursor-pointer">Nur 95%+ True Bravery</button>
+          <button onclick="setLbFilter('STREAK')" data-lb="STREAK" data-i18n="lbFilterStreak" class="lb-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-white border border-slate-200 text-slate-700 hover:bg-orange-50 cursor-pointer">Höchste Streak</button>
+        </div>
+      </div>
+
+      <!-- Scoring Formula Infobox -->
+      <div class="bg-gradient-to-r from-amber-50 via-white to-teal-50 rounded-2xl p-5 border border-amber-200/70 shadow-sm">
+        <h3 data-i18n="formulaTitle" class="text-sm font-bold text-slate-900 mb-1.5">🧮 Wie werden Bravery-Punkte berechnet?</h3>
+        <p data-i18n-html="formulaDesc" class="text-xs sm:text-sm text-slate-700 leading-relaxed">
+          <strong class="text-amber-700">Bravery-Base (+100)</strong> + <strong class="text-teal-700">Platzierungsbonus (bis +120 für Platz 1)</strong> × <strong>Streak-Multiplikator (ab 3 Spielen bis 2,0x)</strong> + <strong class="text-violet-700">Anti-Meta-Bonus (+80 für C/D-Tier Top 4)</strong>. Wer Non-Bravery spielt, verliert seine aktuelle Streak.
+        </p>
+      </div>
+
+      <!-- Leaderboard Table -->
+      <div class="bg-white rounded-2xl shadow-soft border border-slate-100 overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50/80 text-[11px] uppercase tracking-wider text-slate-500 font-bold border-b border-slate-100">
+                <th data-i18n="lbThRank" class="py-3.5 px-5">Platz</th>
+                <th class="py-3.5 px-5">Riot ID</th>
+                <th data-i18n="lbThBadge" class="py-3.5 px-5">Badge / Titel</th>
+                <th data-i18n="lbThRate" class="py-3.5 px-5">Bravery-Quote</th>
+                <th data-i18n="lbThStreak" class="py-3.5 px-5">Streak</th>
+                <th data-i18n="lbThAvgPlace" class="py-3.5 px-5">Ø Platz (Bravery)</th>
+                <th data-i18n="lbThScore" class="py-3.5 px-5 text-right">Bravery-Score</th>
+              </tr>
+            </thead>
+            <tbody id="leaderboard-body" class="divide-y divide-slate-100 text-sm">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: ARENA-INFOS & AUGMENTS ==================== -->
+    <section id="tab-info" class="tab-section hidden fade-in space-y-6">
+      <div>
+        <h2 data-i18n="infoTitle" class="text-2xl sm:text-3xl font-black text-slate-900">Arena-Infos & Augments</h2>
+        <p data-i18n="infoDesc" class="text-sm text-slate-600 mt-1">
+          Alle In-Game-Belohnungen für Bravery-Picks sowie eine durchsuchbare Übersicht ausgewählter Augments.
+        </p>
+      </div>
+
+      <!-- In-Game Bravery Rewards Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white rounded-2xl p-5 shadow-soft border border-slate-100">
+          <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center text-xl mb-3">⚒️</div>
+          <h3 data-i18n="reward1Title" class="font-bold text-slate-900 text-sm">Start-Stat-Anvil</h3>
+          <p data-i18n="reward1Desc" class="text-xs text-slate-600 mt-1">Jeder Bravery-Pick startet direkt mit einem kostenlosen Stat-Anvil für einen frühen Vorteil.</p>
+        </div>
+        <div class="bg-white rounded-2xl p-5 shadow-soft border border-slate-100">
+          <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center text-xl mb-3">🪙</div>
+          <h3 data-i18n="reward2Title" class="font-bold text-slate-900 text-sm">Bonus-Gold</h3>
+          <p data-i18n="reward2Desc" class="text-xs text-slate-600 mt-1">Zusätzliches Gold in Item-Runden, damit du schneller dein volles Core-Build oder weitere Anvils kaufen kannst.</p>
+        </div>
+        <div class="bg-white rounded-2xl p-5 shadow-soft border border-slate-100">
+          <div class="w-10 h-10 rounded-xl bg-teal-100 text-teal-600 flex items-center justify-center text-xl mb-3">🔄</div>
+          <h3 data-i18n="reward3Title" class="font-bold text-slate-900 text-sm">Extra-Rerolls</h3>
+          <p data-i18n="reward3Desc" class="text-xs text-slate-600 mt-1">Mehr Rerolls in den Augment-Runden, um selbst unkonventionelle Zufalls-Champs broken zu machen.</p>
+        </div>
+        <div class="bg-white rounded-2xl p-5 shadow-soft border border-slate-100">
+          <div class="w-10 h-10 rounded-xl bg-violet-100 text-violet-600 flex items-center justify-center text-xl mb-3">✨</div>
+          <h3 data-i18n="reward4Title" class="font-bold text-slate-900 text-sm">Extra-Fame</h3>
+          <p data-i18n="reward4Desc" class="text-xs text-slate-600 mt-1">Schnellerer Fortschritt auf dem Arena-Fame-Pfad durch mutige Picks statt Meta-Spam.</p>
+        </div>
+      </div>
+
+      <!-- Technical API Note Banner -->
+      <div class="bg-slate-900 text-white rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center gap-4 shadow-soft">
+        <div class="w-11 h-11 rounded-xl bg-white/10 flex items-center justify-center text-xl shrink-0">ℹ️</div>
+        <div class="space-y-1">
+          <h3 data-i18n="apiNoteTitle" class="text-sm font-bold text-amber-400">Hinweis zur technischen Riot-API-Realität</h3>
+          <p data-i18n-html="apiNoteDesc" class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+            Die öffentliche Riot Match-v5 API liefert aktuell kein direktes Flag dafür, ob im Champion-Select der In-Game-„Bravery“-Button gedrückt wurde. Deshalb kombiniert <strong>ARENA BRAVERY HUB</strong> einen eigenen Lock-in-Generator mit einem 45-Minuten-Verifikationsfenster (und Community-Checks für Custom-Lobbies).
+          </p>
+        </div>
+      </div>
+
+      <!-- Searchable / Filterable Augments -->
+      <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-soft border border-slate-100 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <h3 data-i18n="augTitle" class="text-lg font-black text-slate-900">Ausgewählte Arena-Augments</h3>
+          <div class="flex flex-wrap gap-1.5" id="aug-filter-btns">
+            <button onclick="setAugFilter('ALL')" data-aug="ALL" data-i18n="filterAll" class="aug-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white cursor-pointer">Alle</button>
+            <button onclick="setAugFilter('Prismatisch')" data-aug="Prismatisch" data-i18n="augPrismatic" class="aug-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-violet-100 text-violet-800 cursor-pointer">Prismatisch</button>
+            <button onclick="setAugFilter('Gold')" data-aug="Gold" data-i18n="augGold" class="aug-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-100 text-amber-800 cursor-pointer">Gold</button>
+            <button onclick="setAugFilter('Silber')" data-aug="Silber" data-i18n="augSilver" class="aug-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 cursor-pointer">Silber</button>
+          </div>
+        </div>
+        <div class="relative">
+          <span class="absolute inset-y-0 left-3.5 flex items-center text-slate-400 text-sm">🔍</span>
+          <input id="aug-search" oninput="renderAugments()" type="text" data-i18n-placeholder="augSearchPlaceholder" placeholder="Augment suchen (z.B. Ethereal Weapon, Tap Dancer, Goliath...)"
+            class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-violet-500" />
+        </div>
+        <div id="augments-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 pt-2">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Champion Detail Modal -->
+  <div id="champ-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4" onclick="closeChampModal(event)">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-100 fade-in space-y-5" onclick="event.stopPropagation()">
+      <div class="flex items-start justify-between">
+        <div class="flex items-center gap-3.5">
+          <div id="modal-avatar" class="w-14 h-14 rounded-2xl bg-gradient-to-br from-teal-500 to-teal-700 text-white font-black text-xl flex items-center justify-center shadow-sm"></div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h3 id="modal-name" class="text-2xl font-black text-slate-900"></h3>
+              <span id="modal-tier" class="px-2.5 py-0.5 rounded-lg text-xs font-black"></span>
+            </div>
+            <p id="modal-role" class="text-xs font-semibold text-slate-500"></p>
+          </div>
+        </div>
+        <button onclick="closeChampModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 font-bold cursor-pointer">✕</button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div class="bg-slate-50 rounded-xl p-3 border border-slate-100">
+          <p data-i18n="modalWinrate" class="text-[11px] font-bold text-slate-500 uppercase">Winrate (Demo)</p>
+          <p id="modal-wr" class="text-xl font-black text-teal-700"></p>
+        </div>
+        <div class="bg-slate-50 rounded-xl p-3 border border-slate-100">
+          <p data-i18n="modalTop4" class="text-[11px] font-bold text-slate-500 uppercase">Top-4-Quote (Demo)</p>
+          <p id="modal-top4" class="text-xl font-black text-amber-600"></p>
+        </div>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <p data-i18n="modalCoreItems" class="text-xs font-bold text-slate-700 mb-1.5">Empfohlener Build-Pfad (Core-Items):</p>
+          <div id="modal-items" class="flex flex-wrap gap-1.5"></div>
+        </div>
+        <div>
+          <p data-i18n="modalBestAugments" class="text-xs font-bold text-slate-700 mb-1.5">Beste Augment-Synergien:</p>
+          <div id="modal-augments" class="flex flex-wrap gap-1.5"></div>
+        </div>
+        <div class="bg-amber-50/70 rounded-xl p-3.5 border border-amber-200/70">
+          <p data-i18n="modalTipTitle" class="text-xs font-bold text-amber-800 mb-1">💡 Arena-Tipp & Bravery-Eignung:</p>
+          <p id="modal-tip" class="text-xs text-slate-700 leading-relaxed"></p>
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeChampModal()" data-i18n="closeBtn" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer">Schließen</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="border-t border-slate-200/70 bg-white mt-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <p><strong>ARENA BRAVERY HUB</strong> – <span data-i18n="footerProto">Interaktiver Prototyp (Demo-Daten).</span></p>
+      <p data-i18n="footerLegal">Nicht mit Riot Games verbunden. League of Legends ist eine Marke von Riot Games, Inc.</p>
+    </div>
+  </footer>
+
+  <!-- JavaScript Application Logic -->
+  <script>
+    // ==================== i18n DICTIONARIES (DE | EN | ES | FR) ====================
+    const i18n = {
+      de: {
+        brandSubtitle: 'LoL Arena Tracker • Tierlist • Zufallsrad',
+        demoBadge: 'Demo-Modus',
+        tabTracker: '📊 Übersicht / Tracker',
+        tabWheel: '🎲 Bravery-Zufallsrad',
+        tabTierlist: '🏆 Tierlist & Builds',
+        tabLeaderboard: '👑 Leaderboard',
+        tabInfo: '📚 Infos & Augments',
+        activeDemoProfile: 'Aktives Demo-Profil geladen',
+        welcomeBack: 'Willkommen zurück,',
+        heroDesc: 'Verfolge deine Bravery-Quote, kassiere Streak-Multiplikatoren und zeig der Lobby, dass du keine Meta-Sklaven brauchst.',
+        riotIdPlaceholder: 'Riot ID (z.B. MutigerSpieler#EUW)',
+        loadProfileBtn: 'Profil laden',
+        kpiTotalMatches: 'Gesamtmatches',
+        ofWhich: 'Davon',
+        kpiBraveryRate: 'Bravery-Quote',
+        kpiStreak: 'Aktuelle Streak',
+        braveryInRow: 'Bravery in Folge',
+        multiplierLabel: 'Multiplikator:',
+        pointsWord: 'Punkte',
+        ptsShort: 'Pkt.',
+        activeLabel: 'aktiv',
+        kpiRank: 'Bravery-Rang',
+        badgeLabel: 'Badge',
+        progressToTrue: 'Fortschritt zu „True Bravery Main“ (95%)',
+        highestRankReached: 'Höchster Rang erreicht! 👑',
+        ratioTitle: 'Verhältnis: Bravery vs. Non-Bravery',
+        ratioDesc: 'Jedes Non-Bravery-Match setzt deine aktuelle Streak zurück.',
+        currentScoreLabel: 'Aktueller Gesamt-Bravery-Score:',
+        startMatchCta: '🎲 Jetzt neues Bravery-Match starten',
+        recentMatchesTitle: 'Letzte Arena-Matches',
+        recentMatchesDesc: 'Demo-Historie – neue Matches aus dem Zufallsrad erscheinen hier sofort oben.',
+        thDate: 'Datum',
+        thChamp: 'Champion',
+        thPlace: 'Platzierung',
+        thMode: 'Modus',
+        thPoints: 'Bravery-Punkte',
+        placeLabel: 'Platz',
+        youBadge: 'DU',
+        wheelBadge: '🎲 Kein Meta-Pick erlaubt',
+        wheelTitle: 'Bravery-Zufallsrad & Lock-in',
+        wheelDesc: 'Dreh das Rad, lass dir deinen Champion zuweisen und logge dein Match innerhalb des 45-Minuten-Verifikationsfensters für Bonus-Punkte.',
+        readyToSpin: 'Bereit zum Spin',
+        yourChamp: 'Dein Champ',
+        clickToSpin: 'Klicke auf SPIN!',
+        hardcoreRulesTitle: 'Optionale Hardcore-Bravery-Regeln',
+        ruleAnvils: 'Nur Stat-Anvils',
+        ruleAnvilsBonus: '(+40 Pkt. Bonus)',
+        ruleRandomOrder: 'Zufällige Item-Reihenfolge',
+        ruleRandomBonus: '(+25 Pkt. Bonus)',
+        ruleAntiMeta: 'Anti-Meta-Bonus aktiviert',
+        ruleAntiMetaBonus: '(Extra für C/D-Tier)',
+        spinBtn: '🎰 SPIN – ZUFÄLLIGEN CHAMP ZIEHEN',
+        spinAgainBtn: '🎰 NOCHMAL DREHEN',
+        spinningBtn: '🔄 Ziehe Champion...',
+        poolCountPrefix: 'Pool umfasst aktuell',
+        poolCountSuffix: 'beliebte Arena-Champions (Demo).',
+        noChampAssigned: 'Noch kein Champ zugewiesen',
+        noChampDesc: 'Starte links den Spin, um deinen Champion, empfohlene Builds und deinen 45-Minuten-Timer zu erhalten.',
+        assignedChampLabel: 'Zugewiesener Champion',
+        recommendedCoreBuild: 'Empfohlenes Core-Build:',
+        topAugmentTips: 'Top-Augment-Tipps:',
+        verificationWindow: '⏱️ Verifikationsfenster (Mockup)',
+        startLockInBtn: 'Match starten & Lock-in aktivieren',
+        lockInActiveBtn: '🔒 Lock-in aktiv – Viel Erfolg!',
+        matchFinishedPrompt: 'Match abgeschlossen? Ergebnis live loggen:',
+        placeOpt1: 'Platz 1 (Sieg! 🏆)',
+        placeOpt2: 'Platz 2 (Top 4)',
+        placeOpt3: 'Platz 3 (Top 4)',
+        placeOpt4: 'Platz 4 (Top 4)',
+        placeOpt5: 'Platz 5',
+        placeOpt6: 'Platz 6',
+        placeOpt7: 'Platz 7',
+        placeOpt8: 'Platz 8',
+        logMatchBtn: 'Match loggen',
+        tierlistTitle: 'Champion-Tierlist & Builds',
+        tierlistDesc: 'Geschätzte Demo-Werte für Winrate & Top-4-Quote. Klicke auf einen Champion für den vollen Build-Pfad.',
+        patchBadge: '📊 Patch-Demo: Arena 2027',
+        champSearchPlaceholder: 'Champion suchen (z.B. Mordekaiser, Jhin, Briar...)',
+        filterAll: 'Alle',
+        roleLabel: 'Rolle:',
+        roleFighter: 'Kämpfer',
+        roleMage: 'Magier',
+        roleTank: 'Tank',
+        roleAssassin: 'Assassine',
+        roleMarksman: 'Schütze',
+        roleSupport: 'Support',
+        noChampsFound: 'Keine Champions für diese Filter gefunden.',
+        lbTitle: 'Bravery-Leaderboard',
+        lbDesc: 'Die mutigsten Arena-Spieler der Community – sortiert nach Gesamt-Bravery-Score.',
+        lbFilterAll: 'Alle Spieler',
+        lbFilterTrue: 'Nur 95%+ True Bravery',
+        lbFilterStreak: 'Höchste Streak',
+        formulaTitle: '🧮 Wie werden Bravery-Punkte berechnet?',
+        formulaDesc: '<strong class="text-amber-700">Bravery-Base (+100)</strong> + <strong class="text-teal-700">Platzierungsbonus (bis +120 für Platz 1)</strong> × <strong>Streak-Multiplikator (ab 3 Spielen bis 2,0x)</strong> + <strong class="text-violet-700">Anti-Meta-Bonus (+80 für C/D-Tier Top 4)</strong>. Wer Non-Bravery spielt, verliert seine aktuelle Streak.',
+        lbThRank: 'Platz',
+        lbThBadge: 'Badge / Titel',
+        lbThRate: 'Bravery-Quote',
+        lbThStreak: 'Streak',
+        lbThAvgPlace: 'Ø Platz (Bravery)',
+        lbThScore: 'Bravery-Score',
+        infoTitle: 'Arena-Infos & Augments',
+        infoDesc: 'Alle In-Game-Belohnungen für Bravery-Picks sowie eine durchsuchbare Übersicht ausgewählter Augments.',
+        reward1Title: 'Start-Stat-Anvil',
+        reward1Desc: 'Jeder Bravery-Pick startet direkt mit einem kostenlosen Stat-Anvil für einen frühen Vorteil.',
+        reward2Title: 'Bonus-Gold',
+        reward2Desc: 'Zusätzliches Gold in Item-Runden, damit du schneller dein volles Core-Build oder weitere Anvils kaufen kannst.',
+        reward3Title: 'Extra-Rerolls',
+        reward3Desc: 'Mehr Rerolls in den Augment-Runden, um selbst unkonventionelle Zufalls-Champs broken zu machen.',
+        reward4Title: 'Extra-Fame',
+        reward4Desc: 'Schnellerer Fortschritt auf dem Arena-Fame-Pfad durch mutige Picks statt Meta-Spam.',
+        apiNoteTitle: 'Hinweis zur technischen Riot-API-Realität',
+        apiNoteDesc: 'Die öffentliche Riot Match-v5 API liefert aktuell kein direktes Flag dafür, ob im Champion-Select der In-Game-„Bravery“-Button gedrückt wurde. Deshalb kombiniert <strong>ARENA BRAVERY HUB</strong> einen eigenen Lock-in-Generator mit einem 45-Minuten-Verifikationsfenster (und Community-Checks für Custom-Lobbies).',
+        augTitle: 'Ausgewählte Arena-Augments',
+        augPrismatic: 'Prismatisch',
+        augGold: 'Gold',
+        augSilver: 'Silber',
+        augSearchPlaceholder: 'Augment suchen (z.B. Ethereal Weapon, Tap Dancer, Goliath...)',
+        modalWinrate: 'Winrate (Demo)',
+        modalTop4: 'Top-4-Quote (Demo)',
+        modalCoreItems: 'Empfohlener Build-Pfad (Core-Items):',
+        modalBestAugments: 'Beste Augment-Synergien:',
+        modalTipTitle: '💡 Arena-Tipp & Bravery-Eignung:',
+        closeBtn: 'Schließen',
+        footerProto: 'Interaktiver Prototyp (Demo-Daten).',
+        footerLegal: 'Nicht mit Riot Games verbunden. League of Legends ist eine Marke von Riot Games, Inc.',
+        badgeTrue: 'True Bravery Main',
+        badgeBold: 'Wagemutiger',
+        badgeCasual: 'Gelegenheits-Zocker',
+        badgeCoward: 'Feigling',
+        justNow: 'Gerade eben',
+        toastEnterId: 'Bitte gib eine Riot ID ein (z.B. MutigerSpieler#EUW).',
+        toastLoaded: 'Demo-Profil für {name} geladen!',
+        toastSpun: 'Dein Bravery-Champ ist {name} ({tier}-Tier)!',
+        toastLockIn: '45-Minuten-Fenster für {name} gestartet!',
+        toastLogged: '{name} (Platz {place}) geloggt! +{earned} Bravery-Punkte!',
+        toastLang: 'Sprache geändert: Deutsch (DE)',
+        winrateWord: 'Winrate',
+      },
+      en: {
+        brandSubtitle: 'LoL Arena Tracker • Tierlist • Random Wheel',
+        demoBadge: 'Demo Mode',
+        tabTracker: '📊 Overview / Tracker',
+        tabWheel: '🎲 Bravery Wheel',
+        tabTierlist: '🏆 Tierlist & Builds',
+        tabLeaderboard: '👑 Leaderboard',
+        tabInfo: '📚 Info & Augments',
+        activeDemoProfile: 'Active Demo Profile loaded',
+        welcomeBack: 'Welcome back,',
+        heroDesc: 'Track your Bravery rate, earn streak multipliers, and prove to the lobby you don\'t need meta picks.',
+        riotIdPlaceholder: 'Riot ID (e.g. BravePlayer#EUW)',
+        loadProfileBtn: 'Load Profile',
+        kpiTotalMatches: 'Total Matches',
+        ofWhich: 'Of which',
+        kpiBraveryRate: 'Bravery Rate',
+        kpiStreak: 'Current Streak',
+        braveryInRow: 'Bravery in a row',
+        multiplierLabel: 'Multiplier:',
+        pointsWord: 'Points',
+        ptsShort: 'pts',
+        activeLabel: 'active',
+        kpiRank: 'Bravery Rank',
+        badgeLabel: 'Badge',
+        progressToTrue: 'Progress to "True Bravery Main" (95%)',
+        highestRankReached: 'Highest rank reached! 👑',
+        ratioTitle: 'Ratio: Bravery vs. Non-Bravery',
+        ratioDesc: 'Every Non-Bravery match resets your current streak.',
+        currentScoreLabel: 'Current Total Bravery Score:',
+        startMatchCta: '🎲 Start a new Bravery match now',
+        recentMatchesTitle: 'Recent Arena Matches',
+        recentMatchesDesc: 'Demo history – new matches from the wheel appear instantly at the top.',
+        thDate: 'Date',
+        thChamp: 'Champion',
+        thPlace: 'Placement',
+        thMode: 'Mode',
+        thPoints: 'Bravery Points',
+        placeLabel: 'Place',
+        youBadge: 'YOU',
+        wheelBadge: '🎲 No Meta Picks Allowed',
+        wheelTitle: 'Bravery Wheel & Lock-in',
+        wheelDesc: 'Spin the wheel, get assigned a champion, and log your match within the 45-minute verification window for bonus points.',
+        readyToSpin: 'Ready to Spin',
+        yourChamp: 'Your Champ',
+        clickToSpin: 'Click SPIN!',
+        hardcoreRulesTitle: 'Optional Hardcore Bravery Rules',
+        ruleAnvils: 'Stat Anvils Only',
+        ruleAnvilsBonus: '(+40 pts bonus)',
+        ruleRandomOrder: 'Random Item Order',
+        ruleRandomBonus: '(+25 pts bonus)',
+        ruleAntiMeta: 'Anti-Meta Bonus active',
+        ruleAntiMetaBonus: '(Extra for C/D-Tier)',
+        spinBtn: '🎰 SPIN – ROLL RANDOM CHAMP',
+        spinAgainBtn: '🎰 SPIN AGAIN',
+        spinningBtn: '🔄 Rolling champion...',
+        poolCountPrefix: 'Pool currently includes',
+        poolCountSuffix: 'popular Arena champions (Demo).',
+        noChampAssigned: 'No champion assigned yet',
+        noChampDesc: 'Start the spin on the left to get your champion, recommended builds, and 45-minute timer.',
+        assignedChampLabel: 'Assigned Champion',
+        recommendedCoreBuild: 'Recommended Core Build:',
+        topAugmentTips: 'Top Augment Tips:',
+        verificationWindow: '⏱️ Verification Window (Mockup)',
+        startLockInBtn: 'Start Match & Activate Lock-in',
+        lockInActiveBtn: '🔒 Lock-in active – Good luck!',
+        matchFinishedPrompt: 'Match finished? Log result live:',
+        placeOpt1: '1st Place (Win! 🏆)',
+        placeOpt2: '2nd Place (Top 4)',
+        placeOpt3: '3rd Place (Top 4)',
+        placeOpt4: '4th Place (Top 4)',
+        placeOpt5: '5th Place',
+        placeOpt6: '6th Place',
+        placeOpt7: '7th Place',
+        placeOpt8: '8th Place',
+        logMatchBtn: 'Log Match',
+        tierlistTitle: 'Champion Tierlist & Builds',
+        tierlistDesc: 'Estimated demo stats for Winrate & Top-4 rate. Click a champion for the full build path.',
+        patchBadge: '📊 Patch Demo: Arena 2027',
+        champSearchPlaceholder: 'Search champion (e.g. Mordekaiser, Jhin, Briar...)',
+        filterAll: 'All',
+        roleLabel: 'Role:',
+        roleFighter: 'Fighter',
+        roleMage: 'Mage',
+        roleTank: 'Tank',
+        roleAssassin: 'Assassin',
+        roleMarksman: 'Marksman',
+        roleSupport: 'Support',
+        noChampsFound: 'No champions found for these filters.',
+        lbTitle: 'Bravery Leaderboard',
+        lbDesc: 'The bravest Arena players in the community – sorted by total Bravery Score.',
+        lbFilterAll: 'All Players',
+        lbFilterTrue: 'Only 95%+ True Bravery',
+        lbFilterStreak: 'Highest Streak',
+        formulaTitle: '🧮 How are Bravery points calculated?',
+        formulaDesc: '<strong class="text-amber-700">Bravery Base (+100)</strong> + <strong class="text-teal-700">Placement Bonus (up to +120 for 1st)</strong> × <strong>Streak Multiplier (from 3 games up to 2.0x)</strong> + <strong class="text-violet-700">Anti-Meta Bonus (+80 for C/D-Tier Top 4)</strong>. Playing Non-Bravery resets your current streak.',
+        lbThRank: 'Rank',
+        lbThBadge: 'Badge / Title',
+        lbThRate: 'Bravery Rate',
+        lbThStreak: 'Streak',
+        lbThAvgPlace: 'Avg Place (Bravery)',
+        lbThScore: 'Bravery Score',
+        infoTitle: 'Arena Info & Augments',
+        infoDesc: 'All in-game rewards for Bravery picks plus a searchable overview of selected augments.',
+        reward1Title: 'Starter Stat Anvil',
+        reward1Desc: 'Every Bravery pick starts with a free Stat Anvil for an early advantage.',
+        reward2Title: 'Bonus Gold',
+        reward2Desc: 'Extra gold in item rounds so you can finish your core build or buy more anvils faster.',
+        reward3Title: 'Extra Rerolls',
+        reward3Desc: 'More rerolls in augment rounds to make even unconventional random picks broken.',
+        reward4Title: 'Extra Fame',
+        reward4Desc: 'Faster progression along the Arena Fame track through bold picks instead of meta spam.',
+        apiNoteTitle: 'Note on Riot API Limitations',
+        apiNoteDesc: 'The public Riot Match-v5 API does not currently expose a direct flag indicating whether the in-game "Bravery" button was pressed in champ select. That is why <strong>ARENA BRAVERY HUB</strong> combines its own lock-in generator with a 45-minute verification window (and community checks for custom lobbies).',
+        augTitle: 'Selected Arena Augments',
+        augPrismatic: 'Prismatic',
+        augGold: 'Gold',
+        augSilver: 'Silver',
+        augSearchPlaceholder: 'Search augment (e.g. Ethereal Weapon, Tap Dancer, Goliath...)',
+        modalWinrate: 'Winrate (Demo)',
+        modalTop4: 'Top-4 Rate (Demo)',
+        modalCoreItems: 'Recommended Build Path (Core Items):',
+        modalBestAugments: 'Best Augment Synergies:',
+        modalTipTitle: '💡 Arena Tip & Bravery Fit:',
+        closeBtn: 'Close',
+        footerProto: 'Interactive Prototype (Demo Data).',
+        footerLegal: 'Not affiliated with Riot Games. League of Legends is a trademark of Riot Games, Inc.',
+        badgeTrue: 'True Bravery Main',
+        badgeBold: 'Brave Person',
+        badgeCasual: 'Casual Roller',
+        badgeCoward: 'Coward',
+        justNow: 'Just now',
+        toastEnterId: 'Please enter a Riot ID (e.g. BravePlayer#EUW).',
+        toastLoaded: 'Demo profile for {name} loaded!',
+        toastSpun: 'Your Bravery champ is {name} ({tier}-Tier)!',
+        toastLockIn: '45-minute window started for {name}!',
+        toastLogged: '{name} (Place {place}) logged! +{earned} Bravery points!',
+        toastLang: 'Language changed: English (EN)',
+        winrateWord: 'Winrate',
+      },
+      es: {
+        brandSubtitle: 'Tracker Arena LoL • Tierlist • Ruleta',
+        demoBadge: 'Modo Demo',
+        tabTracker: '📊 Resumen / Tracker',
+        tabWheel: '🎲 Ruleta Bravery',
+        tabTierlist: '🏆 Tierlist y Builds',
+        tabLeaderboard: '👑 Clasificación',
+        tabInfo: '📚 Info y Aumentos',
+        activeDemoProfile: 'Perfil Demo activo cargado',
+        welcomeBack: '¡Bienvenido de nuevo,',
+        heroDesc: 'Sigue tu tasa de Bravery, gana multiplicadores de racha y demuestra al lobby que no necesitas picks meta.',
+        riotIdPlaceholder: 'Riot ID (ej. Valiente#EUW)',
+        loadProfileBtn: 'Cargar Perfil',
+        kpiTotalMatches: 'Partidas Totales',
+        ofWhich: 'De las cuales',
+        kpiBraveryRate: 'Tasa Bravery',
+        kpiStreak: 'Racha Actual',
+        braveryInRow: 'Bravery seguidas',
+        multiplierLabel: 'Multiplicador:',
+        pointsWord: 'Puntos',
+        ptsShort: 'pts',
+        activeLabel: 'activo',
+        kpiRank: 'Rango Bravery',
+        badgeLabel: 'Insignia',
+        progressToTrue: 'Progreso a "True Bravery Main" (95%)',
+        highestRankReached: '¡Rango máximo alcanzado! 👑',
+        ratioTitle: 'Proporción: Bravery vs. Non-Bravery',
+        ratioDesc: 'Cada partida Non-Bravery reinicia tu racha actual.',
+        currentScoreLabel: 'Puntuación Bravery total actual:',
+        startMatchCta: '🎲 Iniciar nueva partida Bravery ahora',
+        recentMatchesTitle: 'Últimas partidas de Arena',
+        recentMatchesDesc: 'Historial demo: las nuevas partidas de la ruleta aparecen aquí arriba al instante.',
+        thDate: 'Fecha',
+        thChamp: 'Campeón',
+        thPlace: 'Posición',
+        thMode: 'Modo',
+        thPoints: 'Puntos Bravery',
+        placeLabel: 'Puesto',
+        youBadge: 'TÚ',
+        wheelBadge: '🎲 Prohibidos los Picks Meta',
+        wheelTitle: 'Ruleta Bravery y Lock-in',
+        wheelDesc: 'Gira la ruleta, recibe tu campeón asignado y registra tu partida dentro de la ventana de verificación de 45 minutos.',
+        readyToSpin: 'Listo para girar',
+        yourChamp: 'Tu Campeón',
+        clickToSpin: '¡Haz clic en GIRAR!',
+        hardcoreRulesTitle: 'Reglas Hardcore Bravery Opcionales',
+        ruleAnvils: 'Solo Yunques de Stats',
+        ruleAnvilsBonus: '(+40 pts extra)',
+        ruleRandomOrder: 'Orden de objetos aleatorio',
+        ruleRandomBonus: '(+25 pts extra)',
+        ruleAntiMeta: 'Bono Anti-Meta activo',
+        ruleAntiMetaBonus: '(Extra para C/D-Tier)',
+        spinBtn: '🎰 GIRAR – CAMPEÓN ALEATORIO',
+        spinAgainBtn: '🎰 GIRAR DE NUEVO',
+        spinningBtn: '🔄 Eligiendo campeón...',
+        poolCountPrefix: 'El pool incluye',
+        poolCountSuffix: 'campeones populares de Arena (Demo).',
+        noChampAssigned: 'Aún no hay campeón asignado',
+        noChampDesc: 'Inicia el giro a la izquierda para obtener tu campeón, builds recomendadas y temporizador de 45 min.',
+        assignedChampLabel: 'Campeón Asignado',
+        recommendedCoreBuild: 'Build Core Recomendada:',
+        topAugmentTips: 'Mejores Aumentos:',
+        verificationWindow: '⏱️ Ventana de verificación (Mockup)',
+        startLockInBtn: 'Iniciar partida y activar Lock-in',
+        lockInActiveBtn: '🔒 Lock-in activo – ¡Mucha suerte!',
+        matchFinishedPrompt: '¿Partida terminada? Registra el resultado:',
+        placeOpt1: '1.º puesto (¡Victoria! 🏆)',
+        placeOpt2: '2.º puesto (Top 4)',
+        placeOpt3: '3.º puesto (Top 4)',
+        placeOpt4: '4.º puesto (Top 4)',
+        placeOpt5: '5.º puesto',
+        placeOpt6: '6.º puesto',
+        placeOpt7: '7.º puesto',
+        placeOpt8: '8.º puesto',
+        logMatchBtn: 'Registrar',
+        tierlistTitle: 'Tierlist de Campeones y Builds',
+        tierlistDesc: 'Datos demo estimados de Winrate y Top 4. Haz clic en un campeón para ver su build completa.',
+        patchBadge: '📊 Demo Parche: Arena 2027',
+        champSearchPlaceholder: 'Buscar campeón (ej. Mordekaiser, Jhin, Briar...)',
+        filterAll: 'Todos',
+        roleLabel: 'Rol:',
+        roleFighter: 'Luchador',
+        roleMage: 'Mago',
+        roleTank: 'Tanque',
+        roleAssassin: 'Asesino',
+        roleMarksman: 'Tirador',
+        roleSupport: 'Soporte',
+        noChampsFound: 'No se encontraron campeones con estos filtros.',
+        lbTitle: 'Clasificación Bravery',
+        lbDesc: 'Los jugadores de Arena más valientes de la comunidad, ordenados por puntuación Bravery.',
+        lbFilterAll: 'Todos los jugadores',
+        lbFilterTrue: 'Solo 95%+ True Bravery',
+        lbFilterStreak: 'Mayor Racha',
+        formulaTitle: '🧮 ¿Cómo se calculan los puntos Bravery?',
+        formulaDesc: '<strong class="text-amber-700">Base Bravery (+100)</strong> + <strong class="text-teal-700">Bono de posición (hasta +120 por 1.º)</strong> × <strong>Multiplicador de racha (desde 3 partidas hasta 2,0x)</strong> + <strong class="text-violet-700">Bono Anti-Meta (+80 por C/D-Tier Top 4)</strong>. Jugar Non-Bravery reinicia tu racha.',
+        lbThRank: 'Puesto',
+        lbThBadge: 'Insignia / Título',
+        lbThRate: 'Tasa Bravery',
+        lbThStreak: 'Racha',
+        lbThAvgPlace: 'Puesto Medio (Bravery)',
+        lbThScore: 'Puntos Bravery',
+        infoTitle: 'Info de Arena y Aumentos',
+        infoDesc: 'Todas las recompensas del juego por elegir Bravery y una lista filtrable de aumentos.',
+        reward1Title: 'Yunque Inicial',
+        reward1Desc: 'Cada pick Bravery empieza directamente con un yunque de estadísticas gratis.',
+        reward2Title: 'Oro Extra',
+        reward2Desc: 'Oro adicional en rondas de objetos para completar tu build core o comprar más yunques.',
+        reward3Title: 'Rerolls Extra',
+        reward3Desc: 'Más rerolls en rondas de aumentos para hacer rotos incluso los picks aleatorios.',
+        reward4Title: 'Fama Extra',
+        reward4Desc: 'Progreso más rápido en el camino de Fama de Arena por jugar picks valientes.',
+        apiNoteTitle: 'Nota sobre las limitaciones de la API de Riot',
+        apiNoteDesc: 'La API pública Match-v5 de Riot no indica directamente si se pulsó el botón "Bravery" en la selección de campeones. Por eso <strong>ARENA BRAVERY HUB</strong> combina su propio generador con una ventana de verificación de 45 minutos.',
+        augTitle: 'Aumentos de Arena Destacados',
+        augPrismatic: 'Prismático',
+        augGold: 'Oro',
+        augSilver: 'Plata',
+        augSearchPlaceholder: 'Buscar aumento (ej. Ethereal Weapon, Tap Dancer, Goliath...)',
+        modalWinrate: 'Winrate (Demo)',
+        modalTop4: 'Tasa Top 4 (Demo)',
+        modalCoreItems: 'Build recomendada (Objetos Core):',
+        modalBestAugments: 'Mejores sinergias de aumentos:',
+        modalTipTitle: '💡 Consejo de Arena y Bravery:',
+        closeBtn: 'Cerrar',
+        footerProto: 'Prototipo interactivo (Datos Demo).',
+        footerLegal: 'No afiliado con Riot Games. League of Legends es una marca de Riot Games, Inc.',
+        badgeTrue: 'True Bravery Main',
+        badgeBold: 'Audaz',
+        badgeCasual: 'Jugador Casual',
+        badgeCoward: 'Cobarde',
+        justNow: 'Ahora mismo',
+        toastEnterId: 'Por favor introduce una Riot ID (ej. Valiente#EUW).',
+        toastLoaded: '¡Perfil demo de {name} cargado!',
+        toastSpun: '¡Tu campeón Bravery es {name} ({tier}-Tier)!',
+        toastLockIn: '¡Ventana de 45 min iniciada para {name}!',
+        toastLogged: '¡{name} (Puesto {place}) registrado! +{earned} puntos Bravery!',
+        toastLang: 'Idioma cambiado: Español (ES)',
+        winrateWord: 'Winrate',
+      },
+      fr: {
+        brandSubtitle: 'Tracker Arena LoL • Tierlist • Roue',
+        demoBadge: 'Mode Démo',
+        tabTracker: '📊 Aperçu / Tracker',
+        tabWheel: '🎲 Roue Bravery',
+        tabTierlist: '🏆 Tierlist & Builds',
+        tabLeaderboard: '👑 Classement',
+        tabInfo: '📚 Infos & Augments',
+        activeDemoProfile: 'Profil Démo actif chargé',
+        welcomeBack: 'Bon retour,',
+        heroDesc: 'Suivez votre taux Bravery, gagnez des multiplicateurs de série et prouvez au lobby que vous n\'avez pas besoin de picks méta.',
+        riotIdPlaceholder: 'Riot ID (ex. Courageux#EUW)',
+        loadProfileBtn: 'Charger Profil',
+        kpiTotalMatches: 'Matchs Totaux',
+        ofWhich: 'Dont',
+        kpiBraveryRate: 'Taux Bravery',
+        kpiStreak: 'Série Actuelle',
+        braveryInRow: 'Bravery d\'affilée',
+        multiplierLabel: 'Multiplicateur :',
+        pointsWord: 'Points',
+        ptsShort: 'pts',
+        activeLabel: 'actif',
+        kpiRank: 'Rang Bravery',
+        badgeLabel: 'Badge',
+        progressToTrue: 'Progrès vers « True Bravery Main » (95%)',
+        highestRankReached: 'Rang maximum atteint ! 👑',
+        ratioTitle: 'Ratio : Bravery vs. Non-Bravery',
+        ratioDesc: 'Chaque match Non-Bravery réinitialise votre série actuelle.',
+        currentScoreLabel: 'Score Bravery total actuel :',
+        startMatchCta: '🎲 Lancer un match Bravery maintenant',
+        recentMatchesTitle: 'Derniers matchs d\'Arena',
+        recentMatchesDesc: 'Historique démo – les nouveaux matchs de la roue apparaissent instantanément ici.',
+        thDate: 'Date',
+        thChamp: 'Champion',
+        thPlace: 'Classement',
+        thMode: 'Mode',
+        thPoints: 'Points Bravery',
+        placeLabel: 'Place',
+        youBadge: 'VOUS',
+        wheelBadge: '🎲 Picks Méta Interdits',
+        wheelTitle: 'Roue Bravery & Lock-in',
+        wheelDesc: 'Tournez la roue, recevez votre champion et enregistrez votre match dans la fenêtre de vérification de 45 minutes.',
+        readyToSpin: 'Prêt à tourner',
+        yourChamp: 'Votre Champ',
+        clickToSpin: 'Cliquez sur TOURNER !',
+        hardcoreRulesTitle: 'Règles Hardcore Bravery Optionnelles',
+        ruleAnvils: 'Enclumes de stats uniquement',
+        ruleAnvilsBonus: '(+40 pts bonus)',
+        ruleRandomOrder: 'Ordre d\'objets aléatoire',
+        ruleRandomBonus: '(+25 pts bonus)',
+        ruleAntiMeta: 'Bonus Anti-Méta actif',
+        ruleAntiMetaBonus: '(Extra pour C/D-Tier)',
+        spinBtn: '🎰 TOURNER – CHAMPION ALÉATOIRE',
+        spinAgainBtn: '🎰 TOURNER ENCORE',
+        spinningBtn: '🔄 Tirage en cours...',
+        poolCountPrefix: 'Le pool comprend',
+        poolCountSuffix: 'champions populaires d\'Arena (Démo).',
+        noChampAssigned: 'Aucun champion assigné',
+        noChampDesc: 'Lancez la roue à gauche pour obtenir votre champion, les builds recommandés et le minuteur de 45 min.',
+        assignedChampLabel: 'Champion Assigné',
+        recommendedCoreBuild: 'Build Core Recommandé :',
+        topAugmentTips: 'Meilleurs Augments :',
+        verificationWindow: '⏱️ Fenêtre de vérification (Mockup)',
+        startLockInBtn: 'Démarrer le match & Lock-in',
+        lockInActiveBtn: '🔒 Lock-in actif – Bonne chance !',
+        matchFinishedPrompt: 'Match terminé ? Enregistrer le résultat :',
+        placeOpt1: '1re place (Victoire ! 🏆)',
+        placeOpt2: '2e place (Top 4)',
+        placeOpt3: '3e place (Top 4)',
+        placeOpt4: '4e place (Top 4)',
+        placeOpt5: '5e place',
+        placeOpt6: '6e place',
+        placeOpt7: '7e place',
+        placeOpt8: '8e place',
+        logMatchBtn: 'Enregistrer',
+        tierlistTitle: 'Tierlist des Champions & Builds',
+        tierlistDesc: 'Statistiques démo estimées pour le Winrate et le Top 4. Cliquez sur un champion pour voir son build.',
+        patchBadge: '📊 Démo Patch : Arena 2027',
+        champSearchPlaceholder: 'Rechercher un champion (ex. Mordekaiser, Jhin, Briar...)',
+        filterAll: 'Tous',
+        roleLabel: 'Rôle :',
+        roleFighter: 'Combattant',
+        roleMage: 'Mage',
+        roleTank: 'Tank',
+        roleAssassin: 'Assassin',
+        roleMarksman: 'Tireur',
+        roleSupport: 'Support',
+        noChampsFound: 'Aucun champion trouvé pour ces filtres.',
+        lbTitle: 'Classement Bravery',
+        lbDesc: 'Les joueurs d\'Arena les plus courageux de la communauté – triés par score Bravery.',
+        lbFilterAll: 'Tous les joueurs',
+        lbFilterTrue: 'Seulement 95%+ True Bravery',
+        lbFilterStreak: 'Meilleure Série',
+        formulaTitle: '🧮 Comment sont calculés les points Bravery ?',
+        formulaDesc: '<strong class="text-amber-700">Base Bravery (+100)</strong> + <strong class="text-teal-700">Bonus de place (jusqu\'à +120 pour 1er)</strong> × <strong>Multiplicateur de série (dès 3 matchs jusqu\'à 2,0x)</strong> + <strong class="text-violet-700">Bonus Anti-Méta (+80 pour C/D-Tier Top 4)</strong>. Jouer Non-Bravery réinitialise votre série.',
+        lbThRank: 'Rang',
+        lbThBadge: 'Badge / Titre',
+        lbThRate: 'Taux Bravery',
+        lbThStreak: 'Série',
+        lbThAvgPlace: 'Place Moy. (Bravery)',
+        lbThScore: 'Score Bravery',
+        infoTitle: 'Infos Arena & Augments',
+        infoDesc: 'Toutes les récompenses en jeu pour les picks Bravery et une liste filtrable des augments.',
+        reward1Title: 'Enclume de départ',
+        reward1Desc: 'Chaque pick Bravery commence directement avec une enclume de stats gratuite.',
+        reward2Title: 'Or Bonus',
+        reward2Desc: 'De l\'or supplémentaire lors des manches d\'objets pour terminer votre build plus vite.',
+        reward3Title: 'Relances Extra',
+        reward3Desc: 'Plus de relances d\'augments pour rendre même les picks aléatoires surpuissants.',
+        reward4Title: 'Renommée Extra',
+        reward4Desc: 'Progression accélérée sur la voie de la Renommée d\'Arena grâce à des picks audacieux.',
+        apiNoteTitle: 'Note sur les limites de l\'API Riot',
+        apiNoteDesc: 'L\'API publique Match-v5 de Riot n\'indique pas directement si le bouton « Bravery » a été utilisé en sélection des champions. C\'est pourquoi <strong>ARENA BRAVERY HUB</strong> combine son générateur avec une fenêtre de vérification de 45 minutes.',
+        augTitle: 'Augments d\'Arena Sélectionnés',
+        augPrismatic: 'Prismatique',
+        augGold: 'Or',
+        augSilver: 'Argent',
+        augSearchPlaceholder: 'Rechercher un augment (ex. Ethereal Weapon, Tap Dancer, Goliath...)',
+        modalWinrate: 'Winrate (Démo)',
+        modalTop4: 'Taux Top 4 (Démo)',
+        modalCoreItems: 'Build recommandé (Objets Core) :',
+        modalBestAugments: 'Meilleures synergies d\'augments :',
+        modalTipTitle: '💡 Astuce Arena & Bravery :',
+        closeBtn: 'Fermer',
+        footerProto: 'Prototype interactif (Données Démo).',
+        footerLegal: 'Non affilié à Riot Games. League of Legends est une marque de Riot Games, Inc.',
+        badgeTrue: 'True Bravery Main',
+        badgeBold: 'Audacieux',
+        badgeCasual: 'Joueur Occasionnel',
+        badgeCoward: 'Lâche',
+        justNow: 'À l\'instant',
+        toastEnterId: 'Veuillez entrer un Riot ID (ex. Courageux#EUW).',
+        toastLoaded: 'Profil démo de {name} chargé !',
+        toastSpun: 'Votre champion Bravery est {name} ({tier}-Tier) !',
+        toastLockIn: 'Fenêtre de 45 min lancée pour {name} !',
+        toastLogged: '{name} (Place {place}) enregistré ! +{earned} points Bravery !',
+        toastLang: 'Langue changée : Français (FR)',
+        winrateWord: 'Winrate',
+      }
+    };
+
+    const roleMap = {
+      'Kämpfer': { de: 'Kämpfer', en: 'Fighter', es: 'Luchador', fr: 'Combattant' },
+      'Magier': { de: 'Magier', en: 'Mage', es: 'Mago', fr: 'Mage' },
+      'Tank': { de: 'Tank', en: 'Tank', es: 'Tanque', fr: 'Tank' },
+      'Assassine': { de: 'Assassine', en: 'Assassin', es: 'Asesino', fr: 'Assassin' },
+      'Schütze': { de: 'Schütze', en: 'Marksman', es: 'Tirador', fr: 'Tireur' },
+      'Support': { de: 'Support', en: 'Support', es: 'Soporte', fr: 'Support' },
+    };
+
+    const rarityMap = {
+      'Prismatisch': { de: 'Prismatisch', en: 'Prismatic', es: 'Prismático', fr: 'Prismatique' },
+      'Gold': { de: 'Gold', en: 'Gold', es: 'Oro', fr: 'Or' },
+      'Silber': { de: 'Silber', en: 'Silver', es: 'Plata', fr: 'Argent' },
+    };
+
+    let currentLang = localStorage.getItem('arenaBraveryLang') || 'de';
+    if (!i18n[currentLang]) currentLang = 'de';
+
+    function t(key) {
+      return (i18n[currentLang] && i18n[currentLang][key]) || i18n.de[key] || key;
+    }
+
+    function translateRole(role) {
+      return (roleMap[role] && roleMap[role][currentLang]) || role;
+    }
+
+    function translateRarity(rarity) {
+      return (rarityMap[rarity] && rarityMap[rarity][currentLang]) || rarity;
+    }
+
+    function translateBadge(badgeKey) {
+      if (badgeKey === 'True Bravery Main') return t('badgeTrue');
+      if (badgeKey === 'Wagemutiger') return t('badgeBold');
+      if (badgeKey === 'Gelegenheits-Zocker') return t('badgeCasual');
+      if (badgeKey === 'Feigling') return t('badgeCoward');
+      return badgeKey;
+    }
+
+    function setLanguage(lang, silent = false) {
+      if (!i18n[lang]) return;
+      currentLang = lang;
+      localStorage.setItem('arenaBraveryLang', lang);
+      document.documentElement.lang = lang;
+
+      // Update active switcher button
+      document.querySelectorAll('.lang-btn').forEach(btn => {
+        if (btn.dataset.lang === lang) {
+          btn.className = 'lang-btn px-2 py-1 rounded-lg text-[11px] font-extrabold transition cursor-pointer bg-white text-slate-900 shadow-sm';
+        } else {
+          btn.className = 'lang-btn px-2 py-1 rounded-lg text-[11px] font-extrabold transition cursor-pointer text-slate-500 hover:text-slate-900';
+        }
+      });
+
+      // Update static elements
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        el.textContent = t(key);
+      });
+      document.querySelectorAll('[data-i18n-html]').forEach(el => {
+        const key = el.getAttribute('data-i18n-html');
+        el.innerHTML = t(key);
+      });
+      document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+        const key = el.getAttribute('data-i18n-placeholder');
+        el.setAttribute('placeholder', t(key));
+      });
+
+      // Re-render dynamic views
+      renderTracker();
+      renderTierlist();
+      renderLeaderboard();
+      renderAugments();
+
+      if (currentSpunChamp) {
+        document.getElementById('res-role').textContent = `${translateRole(currentSpunChamp.role)} • ${t('winrateWord')}: ${currentSpunChamp.wr}`;
+        document.getElementById('spinner-role').textContent = translateRole(currentSpunChamp.role);
+        if (!isSpinning) {
+          document.getElementById('spin-btn').textContent = t('spinAgainBtn');
+        }
+      }
+
+      if (!silent) {
+        showToast(t('toastLang'), 'info');
+      }
+    }
+
+    // ==================== DEMO DATA ====================
+    const champions = [
+      { id: 'mordekaiser', code: 'MK', name: 'Mordekaiser', role: 'Kämpfer', tier: 'S', wr: '21,4%', top4: '61,2%', items: ['Runecarver', 'Riftmaker', 'Dragonheart'], augments: ['Ethereal Weapon', 'Goliath', 'Raid Boss'], color: 'from-emerald-500 to-teal-700', tip: 'Extrem stark in 1v1-Duellen durch seine Ult. Ideal als sicherer Bravery-Glücksgriff – auch mit Tank-Anvils sehr stabil.' },
+      { id: 'vi', code: 'VI', name: 'Vi', role: 'Kämpfer', tier: 'S', wr: '19,8%', top4: '58,9%', items: ['Voltaic Cyclosword', 'Sundered Sky', 'Eclipse'], augments: ['Mystic Punch', 'Blade Waltz', 'Courage of the Colossus'], color: 'from-amber-500 to-rose-600', tip: 'Brutaler Lockdown gegen Carries. Mit Mystic Punch nahezu endloses Q-Spamming.' },
+      { id: 'swain', code: 'SW', name: 'Swain', role: 'Magier', tier: 'S', wr: '20,1%', top4: '59,4%', items: ['Rylai\'s Crystal Scepter', 'Jak\'Sho', 'Runecarver'], augments: ['Raid Boss', 'Goliath', 'Jeweled Gauntlet'], color: 'from-violet-600 to-purple-800', tip: 'Unsterblich in langen Runden. Bravery-Eignung: Sehr hoch, selbst mit gemischten Defensiv-Stats.' },
+      { id: 'jhin', code: 'JH', name: 'Jhin', role: 'Schütze', tier: 'A', wr: '16,5%', top4: '54,1%', items: ['Galeforce', 'Infinity Edge', 'Collector'], augments: ['Jeweled Gauntlet', 'Tap Dancer', 'Symphony of War'], color: 'from-rose-500 to-red-700', tip: 'Skaliert absurd gut mit Tempo- und Crit-Augments. Kiten ist der Schlüssel gegen Bruiser.' },
+      { id: 'briar', code: 'BR', name: 'Briar', role: 'Kämpfer', tier: 'A', wr: '17,2%', top4: '53,8%', items: ['Sundered Sky', 'Eclipse', 'Blade of the Ruined King'], augments: ['Draw Your Sword', 'Blade Waltz', 'Earthwake'], color: 'from-red-500 to-orange-600', tip: 'Starkes All-in-Potenzial, aber anfällig gegen harte CC-Duos. Mit Heilungs-Augments kaum zu stoppen.' },
+      { id: 'leona', code: 'LE', name: 'Leona', role: 'Tank', tier: 'A', wr: '15,9%', top4: '55,3%', items: ['Heartsteel', 'Sunfire Aegis', 'Thornmail'], augments: ['Courage of the Colossus', 'Apex Inventor', 'Celestial Body'], color: 'from-amber-400 to-yellow-600', tip: 'Göttlich als Duo-Partner für starke Hypercarries. Perma-Stun sichert viele Top-4-Platzierungen.' },
+      { id: 'zed', code: 'ZD', name: 'Zed', role: 'Assassine', tier: 'B', wr: '13,4%', top4: '48,6%', items: ['Voltaic Cyclosword', 'Serylda\'s Grudge', 'Axiom Arc'], augments: ['Earthwake', 'Jeweled Gauntlet', 'Chain Lightning'], color: 'from-slate-600 to-slate-800', tip: 'Mechanisch anspruchsvoll. Glänzt gegen Squishies, tut sich aber gegen doppelte Tank-Teams schwer.' },
+      { id: 'lulu', code: 'LU', name: 'Lulu', role: 'Support', tier: 'B', wr: '14,1%', top4: '50,9%', items: ['Moonstone Renewer', 'Ardent Censer', 'Staff of Flowing Water'], augments: ['Critical Healing', 'Windspeaker\'s Blessing', 'All For You'], color: 'from-fuchsia-400 to-pink-600', tip: 'Steht und fällt mit dem Partner. Mit einem ADC- oder Bruiser-Mate absolut tödlich.' },
+      { id: 'rammus', code: 'RM', name: 'Rammus', role: 'Tank', tier: 'C', wr: '11,2%', top4: '45,4%', items: ['Thornmail', 'Jak\'Sho', 'Sunfire Aegis'], augments: ['Goliath', 'Apex Inventor', 'Steel Your Heart'], color: 'from-lime-500 to-emerald-700', tip: 'Situativer Counter-Pick gegen Auto-Attacker. In Bravery-Games gibt es für Top 4 bereits den Anti-Meta-Bonus!' },
+      { id: 'nidalee', code: 'ND', name: 'Nidalee', role: 'Assassine', tier: 'C', wr: '10,8%', top4: '44,0%', items: ['Lich Bane', 'Shadowflame', 'Rabadon\'s Deathcap'], augments: ['Ethereal Weapon', 'Jeweled Gauntlet', 'Recursion'], color: 'from-teal-500 to-cyan-700', tip: 'Schwer in den kleinen Arena-Ringen, aber mit Ethereal Weapon sehr spaßig und unerwartet bursty.' },
+      { id: 'yuumi', code: 'YM', name: 'Yuumi', role: 'Support', tier: 'D', wr: '8,4%', top4: '39,2%', items: ['Moonstone Renewer', 'Mikael\'s Blessing', 'Redemption'], augments: ['Critical Healing', 'All For You', 'Windspeaker\'s Blessing'], color: 'from-sky-400 to-blue-600', tip: 'Echte Bravery-Prüfung! Mit einem guten Mate und D-Tier Anti-Meta-Bonus winken massive Ranking-Punkte.' },
+      { id: 'kalista', code: 'KL', name: 'Kalista', role: 'Schütze', tier: 'D', wr: '9,1%', top4: '40,7%', items: ['Blade of the Ruined King', 'Guinsoo\'s Rageblade', 'Runaan\'s Hurricane'], augments: ['Tap Dancer', 'Dual Wield', 'Draw Your Sword'], color: 'from-cyan-600 to-teal-900', tip: 'Sehr hoher Skill-Anspruch in der Arena. Wenn du hier Platz 1 holst, bist du eine echte Legende!' },
+    ];
+
+    const augmentsList = [
+      { name: 'Ethereal Weapon', rarity: 'Prismatisch', desc: 'Deine Fähigkeiten lösen On-Hit-Effekte mit einer kurzen Abklingzeit aus. Extrem stark auf Magiern und Hybrid-Kämpfern.' },
+      { name: 'Tap Dancer', rarity: 'Prismatisch', desc: 'Angriffe gewähren Lauftempo, und ein Teil deines gesamten Lauftempos wird als Angriffstempo umgewandelt.' },
+      { name: 'Draw Your Sword', rarity: 'Prismatisch', desc: 'Du wirst zum Nahkämpfer und erhältst dafür massiv AD, Leben, Angriffstempo und Lauftempo.' },
+      { name: 'Jeweled Gauntlet', rarity: 'Prismatisch', desc: 'Deine Fähigkeiten können kritisch treffen und du erhältst zusätzliche Kritische Trefferchance.' },
+      { name: 'Goliath', rarity: 'Prismatisch', desc: 'Werde riesig! Du erhältst deutlich mehr maximales Leben und Adaptive Kraft.' },
+      { name: 'Mystic Punch', rarity: 'Prismatisch', desc: 'Deine normalen Angriffe verringern die verbleibenden Abklingzeiten deiner Fähigkeiten drastisch.' },
+      { name: 'Courage of the Colossus', rarity: 'Gold', desc: 'Erhalte einen starken Schild, wenn du einen Gegner bewegungsunfähig machst.' },
+      { name: 'Apex Inventor', rarity: 'Gold', desc: 'Massive Item-Tempo-Steigerung – reduziert die Abklingzeiten deiner Item-Effekte um ein Vielfaches.' },
+      { name: 'Earthwake', rarity: 'Gold', desc: 'Deine Dashes und Blinks hinterlassen eine verzögerte Explosion mit hohem Schaden.' },
+      { name: 'Critical Healing', rarity: 'Gold', desc: 'Deine Heilungen und Schilde können kritisch treffen und stärker ausfallen.' },
+      { name: 'Recursion', rarity: 'Silber', desc: 'Gewährt ein solides Paket an Fähigkeitstempo für schnellere Spell-Rotationen.' },
+      { name: 'Slap Around', rarity: 'Silber', desc: 'Jedes Mal, wenn du einen Gegner festsetzt, erhältst du für die Runde dauerhaft mehr Adaptive Kraft.' },
+    ];
+
+    let leaderboardData = [
+      { id: 'WürfelGott#EUW', badge: 'True Bravery Main', quote: 98.4, streak: 19, avgPlace: 2.8, score: 7420, isUser: false },
+      { id: 'KeinMetaBitte#EUW', badge: 'True Bravery Main', quote: 96.2, streak: 14, avgPlace: 3.1, score: 6890, isUser: false },
+      { id: 'AnvilEnjoyer#DE', badge: 'Wagemutiger', quote: 91.5, streak: 9, avgPlace: 3.4, score: 5940, isUser: false },
+      { id: 'MutigerSpieler#EUW', badge: 'Wagemutiger', quote: 87.5, streak: 7, avgPlace: 3.5, score: 4820, isUser: true },
+      { id: 'ZufallRegelt#EUW', badge: 'Gelegenheits-Zocker', quote: 48.0, streak: 2, avgPlace: 4.1, score: 2650, isUser: false },
+      { id: 'NurS_Tier#EUW', badge: 'Feigling', quote: 14.3, streak: 0, avgPlace: 3.2, score: 920, isUser: false },
+    ];
+
+    // User State
+    const userState = {
+      name: 'MutigerSpieler#EUW',
+      totalMatches: 48,
+      braveryMatches: 42,
+      streak: 7,
+      score: 4820,
+      matches: [
+        { date: 'Heute, 19:42', champ: 'Mordekaiser', tier: 'S', place: 1, bravery: true, points: '+330 Pkt.', note: 'Streak x1,5' },
+        { date: 'Heute, 18:55', champ: 'Yuumi', tier: 'D', place: 3, bravery: true, points: '+390 Pkt.', note: 'Anti-Meta +80' },
+        { date: 'Gestern', champ: 'Vi', tier: 'S', place: 2, bravery: true, points: '+285 Pkt.', note: 'Streak x1,5' },
+        { date: 'Gestern', champ: 'Rammus', tier: 'C', place: 4, bravery: true, points: '+315 Pkt.', note: 'Anti-Meta +80' },
+        { date: 'vor 2 Tagen', champ: 'Jhin', tier: 'A', place: 1, bravery: false, points: '0 Pkt.', note: 'Streak reset' },
+      ]
+    };
+
+    // UI Filters State
+    let activeTierFilter = 'ALL';
+    let activeRoleFilter = 'ALL';
+    let activeLbFilter = 'ALL';
+    let activeAugFilter = 'ALL';
+    let currentSpunChamp = null;
+    let isSpinning = false;
+    let timerInterval = null;
+    let timerSeconds = 45 * 60;
+
+    // ==================== HELPERS ====================
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const bg = type === 'success' ? 'bg-slate-900 text-white' : type === 'warning' ? 'bg-amber-500 text-white' : 'bg-teal-600 text-white';
+      toast.className = `${bg} pointer-events-auto px-4 py-3 rounded-2xl shadow-xl text-xs sm:text-sm font-semibold flex items-center gap-2 fade-in`;
+      toast.innerHTML = `<span>${type === 'success' ? '✅' : type === 'warning' ? '⚡' : 'ℹ️'}</span><span>${message}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.3s ease';
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    function tierBadgeClasses(tier) {
+      if (tier === 'S') return 'bg-amber-100 text-amber-800 border border-amber-200';
+      if (tier === 'A') return 'bg-teal-100 text-teal-800 border border-teal-200';
+      if (tier === 'B') return 'bg-sky-100 text-sky-800 border border-sky-200';
+      if (tier === 'C') return 'bg-slate-100 text-slate-700 border border-slate-200';
+      return 'bg-rose-100 text-rose-800 border border-rose-200';
+    }
+
+    function getBadgeFromQuote(quote) {
+      if (quote >= 95) return 'True Bravery Main';
+      if (quote >= 50) return 'Wagemutiger';
+      if (quote >= 20) return 'Gelegenheits-Zocker';
+      return 'Feigling';
+    }
+
+    function getMultiplier(streak) {
+      if (streak >= 10) return 2.0;
+      if (streak >= 5) return 1.5;
+      if (streak >= 3) return 1.25;
+      return 1.0;
+    }
+
+    function badgePillClasses(badge) {
+      if (badge === 'True Bravery Main') return 'bg-amber-100 text-amber-800 border border-amber-300';
+      if (badge === 'Wagemutiger') return 'bg-teal-50 text-teal-700 border border-teal-200';
+      if (badge === 'Gelegenheits-Zocker') return 'bg-slate-100 text-slate-700';
+      return 'bg-rose-50 text-rose-600 border border-rose-200';
+    }
+
+    // ==================== NAVIGATION ====================
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-section').forEach(sec => sec.classList.add('hidden'));
+      const target = document.getElementById(`tab-${tabId}`);
+      if (target) target.classList.remove('hidden');
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        if (btn.dataset.tab === tabId) {
+          btn.classList.add('tab-active');
+          btn.classList.remove('text-slate-600', 'hover:bg-slate-100');
+        } else {
+          btn.classList.remove('tab-active');
+          btn.classList.add('text-slate-600', 'hover:bg-slate-100');
+        }
+      });
+    }
+
+    // ==================== TAB 1: TRACKER ====================
+    function handleProfileSearch(e) {
+      e.preventDefault();
+      const input = document.getElementById('riot-id-input').value.trim();
+      if (!input) {
+        showToast(t('toastEnterId'), 'warning');
+        return;
+      }
+      userState.name = input.includes('#') ? input : `${input}#EUW`;
+      document.getElementById('active-player-name').textContent = userState.name;
+      const userRow = leaderboardData.find(p => p.isUser);
+      if (userRow) userRow.id = userState.name;
+      renderTracker();
+      renderLeaderboard();
+      showToast(t('toastLoaded').replace('{name}', userState.name), 'info');
+    }
+
+    function renderTracker() {
+      const nonBravery = userState.totalMatches - userState.braveryMatches;
+      const rate = userState.totalMatches > 0 ? (userState.braveryMatches / userState.totalMatches) * 100 : 0;
+      const rateStr = rate.toFixed(1).replace('.', ',') + '%';
+      const nonRate = 100 - rate;
+      const nonRateStr = nonRate.toFixed(1).replace('.', ',') + '%';
+      const badge = getBadgeFromQuote(rate);
+      const mult = getMultiplier(userState.streak);
+
+      document.getElementById('stat-total').textContent = userState.totalMatches;
+      document.getElementById('stat-bravery').textContent = `${userState.braveryMatches} Bravery`;
+      document.getElementById('stat-non-bravery').textContent = `${nonBravery} Non-Bravery`;
+      document.getElementById('stat-rate').textContent = rateStr;
+      document.getElementById('stat-rate-bar').style.width = `${rate}%`;
+      document.getElementById('stat-streak').textContent = userState.streak;
+      document.getElementById('stat-multiplier').textContent = `${mult.toFixed(2).replace('.', ',').replace(',00', '')}x ${t('pointsWord')}`;
+      document.getElementById('stat-badge').textContent = translateBadge(badge);
+      document.getElementById('stat-total-score').textContent = `${userState.score.toLocaleString('de-DE')} ${t('ptsShort')}`;
+
+      const progressToTrue = Math.min(100, Math.round((rate / 95) * 100));
+      document.getElementById('stat-next-rank-pct').textContent = `${progressToTrue}%`;
+      document.getElementById('stat-rank-bar').style.width = `${progressToTrue}%`;
+      document.getElementById('stat-next-rank-text').textContent = rate >= 95
+        ? t('highestRankReached')
+        : t('progressToTrue');
+
+      document.getElementById('ratio-bravery-bar').style.width = `${rate}%`;
+      document.getElementById('ratio-bravery-bar').textContent = rate >= 12 ? rateStr : '';
+      document.getElementById('ratio-non-bar').style.width = `${nonRate}%`;
+      document.getElementById('ratio-non-bar').textContent = nonRate >= 10 ? nonRateStr : '';
+
+      // Render recent matches table
+      const tbody = document.getElementById('recent-matches-body');
+      tbody.innerHTML = userState.matches.map(m => {
+        const placeBadge = m.place === 1
+          ? 'bg-amber-100 text-amber-800'
+          : m.place <= 4
+            ? 'bg-teal-50 text-teal-700'
+            : 'bg-slate-100 text-slate-600';
+        const modeBadge = m.bravery
+          ? 'bg-amber-500 text-white'
+          : 'bg-rose-100 text-rose-700';
+        return `
+          <tr class="hover:bg-slate-50/80 transition">
+            <td class="py-3.5 px-5 text-xs font-medium text-slate-500 whitespace-nowrap">${m.date}</td>
+            <td class="py-3.5 px-5 font-bold text-slate-900 whitespace-nowrap">
+              ${m.champ}
+              <span class="ml-1.5 px-1.5 py-0.5 rounded text-[10px] font-black ${tierBadgeClasses(m.tier)}">${m.tier}</span>
+            </td>
+            <td class="py-3.5 px-5 whitespace-nowrap">
+              <span class="px-2.5 py-1 rounded-lg text-xs font-extrabold ${placeBadge}">${t('placeLabel')} ${m.place}</span>
+            </td>
+            <td class="py-3.5 px-5 whitespace-nowrap">
+              <span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${modeBadge}">${m.bravery ? '🛡️ Bravery' : 'Non-Bravery'}</span>
+            </td>
+            <td class="py-3.5 px-5 text-right whitespace-nowrap">
+              <div class="font-extrabold ${m.bravery ? 'text-teal-700' : 'text-slate-400'}">${m.points.replace('Pkt.', t('ptsShort'))}</div>
+              <div class="text-[11px] text-slate-400 font-medium">${m.note}</div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // ==================== TAB 2: WHEEL / GENERATOR ====================
+    function spinWheel() {
+      if (isSpinning) return;
+      isSpinning = true;
+      const btn = document.getElementById('spin-btn');
+      btn.disabled = true;
+      btn.classList.remove('spin-pulse');
+      btn.textContent = t('spinningBtn');
+
+      const avatar = document.getElementById('spinner-avatar');
+      const nameEl = document.getElementById('spinner-name');
+      const roleEl = document.getElementById('spinner-role');
+      const badgeEl = document.getElementById('spinner-tier-badge');
+
+      let count = 0;
+      const maxSteps = 22;
+      const interval = setInterval(() => {
+        const rand = champions[Math.floor(Math.random() * champions.length)];
+        avatar.textContent = rand.code;
+        avatar.className = `w-20 h-20 rounded-2xl bg-gradient-to-br ${rand.color} flex items-center justify-center text-white text-2xl font-black shadow-md`;
+        nameEl.textContent = rand.name;
+        roleEl.textContent = translateRole(rand.role);
+        badgeEl.textContent = `${rand.tier}-Tier`;
+        badgeEl.className = `inline-block px-2 py-0.5 rounded-md text-[11px] font-bold mb-1 ${tierBadgeClasses(rand.tier)}`;
+
+        count++;
+        if (count >= maxSteps) {
+          clearInterval(interval);
+          currentSpunChamp = rand;
+          isSpinning = false;
+          btn.disabled = false;
+          btn.textContent = t('spinAgainBtn');
+          showWheelResult(rand);
+          showToast(t('toastSpun').replace('{name}', rand.name).replace('{tier}', rand.tier), 'warning');
+        }
+      }, 75);
+    }
+
+    function showWheelResult(champ) {
+      document.getElementById('wheel-empty-state').classList.add('hidden');
+      document.getElementById('wheel-result-state').classList.remove('hidden');
+
+      document.getElementById('res-name').textContent = champ.name;
+      document.getElementById('res-role').textContent = `${translateRole(champ.role)} • ${t('winrateWord')}: ${champ.wr}`;
+      const tierEl = document.getElementById('res-tier');
+      tierEl.textContent = `${champ.tier}-Tier`;
+      tierEl.className = `px-3 py-1 rounded-xl text-sm font-black ${tierBadgeClasses(champ.tier)}`;
+
+      document.getElementById('res-items').innerHTML = champ.items.map(i =>
+        `<span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800 text-xs font-semibold border border-slate-200">${i}</span>`
+      ).join('');
+      document.getElementById('res-augments').innerHTML = champ.augments.map(a =>
+        `<span class="px-2.5 py-1 rounded-lg bg-violet-50 text-violet-800 text-xs font-semibold border border-violet-200">✨ ${a}</span>`
+      ).join('');
+
+      clearInterval(timerInterval);
+      timerSeconds = 45 * 60;
+      document.getElementById('lockin-timer').textContent = '45:00';
+      document.getElementById('lockin-btn').textContent = t('startLockInBtn');
+    }
+
+    function startLockIn() {
+      if (!currentSpunChamp) return;
+      clearInterval(timerInterval);
+      timerSeconds = 45 * 60;
+      document.getElementById('lockin-btn').textContent = t('lockInActiveBtn');
+      showToast(t('toastLockIn').replace('{name}', currentSpunChamp.name), 'info');
+      timerInterval = setInterval(() => {
+        timerSeconds--;
+        if (timerSeconds <= 0) {
+          clearInterval(timerInterval);
+          document.getElementById('lockin-timer').textContent = '00:00';
+          return;
+        }
+        const m = String(Math.floor(timerSeconds / 60)).padStart(2, '0');
+        const s = String(timerSeconds % 60).padStart(2, '0');
+        document.getElementById('lockin-timer').textContent = `${m}:${s}`;
+      }, 1000);
+    }
+
+    function logSpunMatch() {
+      if (!currentSpunChamp) return;
+      const place = parseInt(document.getElementById('log-placement').value, 10);
+      const onlyAnvils = document.getElementById('rule-anvils').checked;
+      const randomOrder = document.getElementById('rule-random-order').checked;
+      const antiMeta = document.getElementById('rule-anti-meta').checked;
+
+      userState.totalMatches += 1;
+      userState.braveryMatches += 1;
+      userState.streak += 1;
+
+      const base = 100;
+      const placeBonus = Math.max(10, (9 - place) * 15);
+      const mult = getMultiplier(userState.streak);
+      let extra = 0;
+      const notes = [`Streak x${mult.toFixed(2).replace('.', ',').replace(',00', '')}`];
+
+      if (onlyAnvils) { extra += 40; notes.push('Anvils +40'); }
+      if (randomOrder) { extra += 25; notes.push('Random +25'); }
+      if (antiMeta && (currentSpunChamp.tier === 'C' || currentSpunChamp.tier === 'D') && place <= 4) {
+        extra += 80;
+        notes.push('Anti-Meta +80');
+      }
+
+      const earned = Math.round((base + placeBonus) * mult + extra);
+      userState.score += earned;
+
+      userState.matches.unshift({
+        date: t('justNow'),
+        champ: currentSpunChamp.name,
+        tier: currentSpunChamp.tier,
+        place,
+        bravery: true,
+        points: `+${earned} ${t('ptsShort')}`,
+        note: notes.join(' • ')
+      });
+
+      const userRow = leaderboardData.find(p => p.isUser);
+      if (userRow) {
+        userRow.score = userState.score;
+        userRow.streak = userState.streak;
+        userRow.quote = Number(((userState.braveryMatches / userState.totalMatches) * 100).toFixed(1));
+        userRow.badge = getBadgeFromQuote(userRow.quote);
+      }
+
+      renderTracker();
+      renderLeaderboard();
+      clearInterval(timerInterval);
+      showToast(t('toastLogged').replace('{name}', currentSpunChamp.name).replace('{place}', place).replace('{earned}', earned), 'success');
+    }
+
+    // ==================== TAB 3: TIERLIST ====================
+    function setTierFilter(tier) {
+      activeTierFilter = tier;
+      document.querySelectorAll('.tier-btn').forEach(btn => {
+        if (btn.dataset.tier === tier) {
+          btn.className = 'tier-btn px-3 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white cursor-pointer';
+        } else {
+          btn.className = 'tier-btn px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 cursor-pointer';
+        }
+      });
+      renderTierlist();
+    }
+
+    function setRoleFilter(role) {
+      activeRoleFilter = role;
+      document.querySelectorAll('.role-btn').forEach(btn => {
+        if (btn.dataset.role === role) {
+          btn.className = 'role-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-teal-600 text-white cursor-pointer';
+        } else {
+          btn.className = 'role-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 cursor-pointer';
+        }
+      });
+      renderTierlist();
+    }
+
+    function renderTierlist() {
+      const search = document.getElementById('champ-search').value.trim().toLowerCase();
+      const filtered = champions.filter(c => {
+        const matchSearch = c.name.toLowerCase().includes(search) || c.role.toLowerCase().includes(search) || translateRole(c.role).toLowerCase().includes(search);
+        const matchTier = activeTierFilter === 'ALL' || c.tier === activeTierFilter;
+        const matchRole = activeRoleFilter === 'ALL' || c.role === activeRoleFilter;
+        return matchSearch && matchTier && matchRole;
+      });
+
+      const grid = document.getElementById('tierlist-grid');
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div class="col-span-full text-center py-12 bg-white rounded-2xl border border-slate-100 text-slate-500 text-sm">${t('noChampsFound')}</div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(c => `
+        <div onclick="openChampModal('${c.id}')" class="bg-white rounded-2xl p-5 shadow-soft border border-slate-100 hover:shadow-cardHover hover:border-teal-200 transition cursor-pointer flex flex-col justify-between gap-4">
+          <div class="flex items-start justify-between">
+            <div class="flex items-center gap-3">
+              <div class="w-12 h-12 rounded-xl bg-gradient-to-br ${c.color} text-white font-black text-base flex items-center justify-center shadow-sm">
+                ${c.code}
+              </div>
+              <div>
+                <h3 class="font-bold text-slate-900 text-base">${c.name}</h3>
+                <p class="text-xs text-slate-500 font-medium">${translateRole(c.role)}</p>
+              </div>
+            </div>
+            <span class="px-2.5 py-1 rounded-lg text-xs font-black ${tierBadgeClasses(c.tier)}">${c.tier}-Tier</span>
+          </div>
+
+          <div class="flex items-center gap-4 text-xs bg-slate-50 rounded-xl px-3.5 py-2 border border-slate-100">
+            <div><span class="text-slate-400">${t('winrateWord')}:</span> <strong class="text-teal-700">${c.wr}</strong></div>
+            <div><span class="text-slate-400">Top 4:</span> <strong class="text-amber-600">${c.top4}</strong></div>
+          </div>
+
+          <div class="space-y-2">
+            <div class="flex flex-wrap gap-1">
+              ${c.items.map(i => `<span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-[11px] font-medium">${i}</span>`).join('')}
+            </div>
+            <div class="flex flex-wrap gap-1">
+              ${c.augments.slice(0, 2).map(a => `<span class="px-2 py-0.5 rounded bg-violet-50 text-violet-700 text-[11px] font-medium">✨ ${a}</span>`).join('')}
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function openChampModal(id) {
+      const c = champions.find(item => item.id === id);
+      if (!c) return;
+      document.getElementById('modal-avatar').textContent = c.code;
+      document.getElementById('modal-avatar').className = `w-14 h-14 rounded-2xl bg-gradient-to-br ${c.color} text-white font-black text-xl flex items-center justify-center shadow-sm`;
+      document.getElementById('modal-name').textContent = c.name;
+      document.getElementById('modal-tier').textContent = `${c.tier}-Tier`;
+      document.getElementById('modal-tier').className = `px-2.5 py-0.5 rounded-lg text-xs font-black ${tierBadgeClasses(c.tier)}`;
+      document.getElementById('modal-role').textContent = translateRole(c.role);
+      document.getElementById('modal-wr').textContent = c.wr;
+      document.getElementById('modal-top4').textContent = c.top4;
+      document.getElementById('modal-items').innerHTML = c.items.map(i => `<span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800 text-xs font-semibold">${i}</span>`).join('');
+      document.getElementById('modal-augments').innerHTML = c.augments.map(a => `<span class="px-2.5 py-1 rounded-lg bg-violet-50 text-violet-800 text-xs font-semibold border border-violet-200">✨ ${a}</span>`).join('');
+      document.getElementById('modal-tip').textContent = c.tip;
+
+      const modal = document.getElementById('champ-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeChampModal() {
+      const modal = document.getElementById('champ-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    // ==================== TAB 4: LEADERBOARD ====================
+    function setLbFilter(filter) {
+      activeLbFilter = filter;
+      document.querySelectorAll('.lb-btn').forEach(btn => {
+        if (btn.dataset.lb === filter) {
+          btn.className = 'lb-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white cursor-pointer';
+        } else {
+          btn.className = 'lb-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 cursor-pointer';
+        }
+      });
+      renderLeaderboard();
+    }
+
+    function renderLeaderboard() {
+      let list = [...leaderboardData];
+      if (activeLbFilter === 'TRUE') {
+        list = list.filter(p => p.quote >= 95);
+      }
+      if (activeLbFilter === 'STREAK') {
+        list.sort((a, b) => b.streak - a.streak);
+      } else {
+        list.sort((a, b) => b.score - a.score);
+      }
+
+      const tbody = document.getElementById('leaderboard-body');
+      tbody.innerHTML = list.map((p, idx) => {
+        const rankDisplay = idx === 0 ? '🥇 1' : idx === 1 ? '🥈 2' : idx === 2 ? '🥉 3' : `${idx + 1}`;
+        return `
+          <tr class="${p.isUser ? 'bg-amber-50/60' : 'hover:bg-slate-50/80'} transition">
+            <td class="py-3.5 px-5 font-black text-slate-800 whitespace-nowrap">${rankDisplay}</td>
+            <td class="py-3.5 px-5 font-bold text-slate-900 whitespace-nowrap">
+              ${p.id} ${p.isUser ? `<span class="ml-1.5 text-[10px] px-1.5 py-0.5 rounded bg-teal-600 text-white font-bold">${t('youBadge')}</span>` : ''}
+            </td>
+            <td class="py-3.5 px-5 whitespace-nowrap">
+              <span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${badgePillClasses(p.badge)}">${translateBadge(p.badge)}</span>
+            </td>
+            <td class="py-3.5 px-5 font-bold text-slate-700 whitespace-nowrap">${p.quote.toFixed(1).replace('.', ',')}%</td>
+            <td class="py-3.5 px-5 font-bold text-orange-600 whitespace-nowrap">${p.streak} 🔥</td>
+            <td class="py-3.5 px-5 font-semibold text-slate-600 whitespace-nowrap">${p.avgPlace.toFixed(1).replace('.', ',')}</td>
+            <td class="py-3.5 px-5 text-right font-black text-slate-900 whitespace-nowrap">${p.score.toLocaleString('de-DE')}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // ==================== TAB 5: AUGMENTS ====================
+    function setAugFilter(rarity) {
+      activeAugFilter = rarity;
+      document.querySelectorAll('.aug-btn').forEach(btn => {
+        if (btn.dataset.aug === rarity) {
+          btn.className = 'aug-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white cursor-pointer';
+        } else {
+          const baseColor = btn.dataset.aug === 'Prismatisch'
+            ? 'bg-violet-100 text-violet-800'
+            : btn.dataset.aug === 'Gold'
+              ? 'bg-amber-100 text-amber-800'
+              : 'bg-slate-100 text-slate-700';
+          btn.className = `aug-btn px-3 py-1.5 rounded-lg text-xs font-bold ${baseColor} cursor-pointer`;
+        }
+      });
+      renderAugments();
+    }
+
+    function renderAugments() {
+      const search = document.getElementById('aug-search').value.trim().toLowerCase();
+      const filtered = augmentsList.filter(a => {
+        const matchRarity = activeAugFilter === 'ALL' || a.rarity === activeAugFilter;
+        const matchSearch = a.name.toLowerCase().includes(search) || a.desc.toLowerCase().includes(search);
+        return matchRarity && matchSearch;
+      });
+
+      const grid = document.getElementById('augments-grid');
+      grid.innerHTML = filtered.map(a => {
+        const badgeStyle = a.rarity === 'Prismatisch'
+          ? 'bg-violet-100 text-violet-800 border-violet-200'
+          : a.rarity === 'Gold'
+            ? 'bg-amber-100 text-amber-800 border-amber-200'
+            : 'bg-slate-100 text-slate-700 border-slate-200';
+        return `
+          <div class="p-4 rounded-2xl border border-slate-100 bg-slate-50/70 hover:bg-white hover:shadow-sm transition space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <h4 class="font-bold text-slate-900 text-sm">${a.name}</h4>
+              <span class="px-2 py-0.5 rounded-md text-[10px] font-black border ${badgeStyle}">${translateRarity(a.rarity)}</span>
+            </div>
+            <p class="text-xs text-slate-600 leading-relaxed">${a.desc}</p>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ==================== INIT ====================
+    window.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('wheel-pool-count').textContent = champions.length;
+      setLanguage(currentLang, true);
+    });
+  </script>
+</body>
+</html>
