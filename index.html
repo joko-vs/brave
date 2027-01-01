@@ -139,7 +139,7 @@
             <span data-i18n="activeDemoProfile">Aktives Demo-Profil geladen</span>
           </div>
           <h2 class="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-            <span data-i18n="welcomeBack">Willkommen zurück,</span> <span id="active-player-name" class="text-amber-600">MutigerSpieler#EUW</span>
+            <span data-i18n="welcomeBack">Willkommen zurück,</span> <span id="active-player-name" class="text-amber-600">BravePlayer#EUW</span>
           </h2>
           <p data-i18n="heroDesc" class="text-sm sm:text-base text-slate-600">
             Verfolge deine Bravery-Quote, kassiere Streak-Multiplikatoren und zeig der Lobby, dass du keine Meta-Sklaven brauchst.
@@ -149,7 +149,7 @@
         <form onsubmit="handleProfileSearch(event)" class="flex flex-col sm:flex-row gap-2.5 w-full lg:w-auto">
           <div class="relative flex-1 sm:w-64">
             <span class="absolute inset-y-0 left-3.5 flex items-center text-slate-400 text-sm">🔍</span>
-            <input id="riot-id-input" type="text" data-i18n-placeholder="riotIdPlaceholder" placeholder="Riot ID (z.B. MutigerSpieler#EUW)"
+            <input id="riot-id-input" type="text" data-i18n-placeholder="riotIdPlaceholder" placeholder="Riot ID (z.B. TrueBravery#EUW)"
               class="w-full pl-10 pr-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition" />
           </div>
           <button type="submit" data-i18n="loadProfileBtn" class="px-5 py-3 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-sm shadow-sm transition cursor-pointer">
@@ -647,7 +647,7 @@
         activeDemoProfile: 'Aktives Demo-Profil geladen',
         welcomeBack: 'Willkommen zurück,',
         heroDesc: 'Verfolge deine Bravery-Quote, kassiere Streak-Multiplikatoren und zeig der Lobby, dass du keine Meta-Sklaven brauchst.',
-        riotIdPlaceholder: 'Riot ID (z.B. MutigerSpieler#EUW)',
+        riotIdPlaceholder: 'Riot ID (z.B. TrueBravery#EUW)',
         loadProfileBtn: 'Profil laden',
         kpiTotalMatches: 'Gesamtmatches',
         ofWhich: 'Davon',
@@ -767,7 +767,7 @@
         badgeCasual: 'Gelegenheits-Zocker',
         badgeCoward: 'Feigling',
         justNow: 'Gerade eben',
-        toastEnterId: 'Bitte gib eine Riot ID ein (z.B. MutigerSpieler#EUW).',
+        toastEnterId: 'Bitte gib eine Riot ID ein (z.B. TrueBravery#EUW).',
         toastLoaded: 'Demo-Profil für {name} geladen!',
         toastSpun: 'Dein Bravery-Champ ist {name} ({tier}-Tier)!',
         toastLockIn: '45-Minuten-Fenster für {name} gestartet!',
@@ -1315,14 +1315,14 @@
       { id: 'WürfelGott#EUW', badge: 'True Bravery Main', quote: 98.4, streak: 19, avgPlace: 2.8, score: 7420, isUser: false },
       { id: 'KeinMetaBitte#EUW', badge: 'True Bravery Main', quote: 96.2, streak: 14, avgPlace: 3.1, score: 6890, isUser: false },
       { id: 'AnvilEnjoyer#DE', badge: 'Wagemutiger', quote: 91.5, streak: 9, avgPlace: 3.4, score: 5940, isUser: false },
-      { id: 'MutigerSpieler#EUW', badge: 'Wagemutiger', quote: 87.5, streak: 7, avgPlace: 3.5, score: 4820, isUser: true },
+      { id: 'TrueBravery#EUW', badge: 'Wagemutiger', quote: 87.5, streak: 7, avgPlace: 3.5, score: 4820, isUser: true },
       { id: 'ZufallRegelt#EUW', badge: 'Gelegenheits-Zocker', quote: 48.0, streak: 2, avgPlace: 4.1, score: 2650, isUser: false },
       { id: 'NurS_Tier#EUW', badge: 'Feigling', quote: 14.3, streak: 0, avgPlace: 3.2, score: 920, isUser: false },
     ];
 
     // User State
     const userState = {
-      name: 'MutigerSpieler#EUW',
+      name: 'TrueBravery#EUW',
       totalMatches: 48,
       braveryMatches: 42,
       streak: 7,
